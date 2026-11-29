@@ -7,6 +7,21 @@ const en: typeof fr = {
         offline: 'Offline',
         lastContact: 'last contact at {time}',
     },
+    errors: {
+        network: 'The server is unreachable: nothing was saved. Check the connection and try again.',
+        unexpected: 'An unexpected error occurred. Please try again.',
+    },
+    common: {
+        save: 'Save',
+        cancel: 'Cancel',
+        loading: 'Loading…',
+        optional: 'optional',
+        copy: 'Copy',
+        copied: 'Copied',
+        back: 'Back',
+        loadMore: 'Show more',
+        none: '—',
+    },
     client: {
         qr: {
             title: 'Welcome',
@@ -16,11 +31,6 @@ const en: typeof fr = {
             title: 'Order tracking',
             notAvailable: 'Order tracking is not available yet.',
         },
-    },
-    pro: {
-        title: 'Staff area',
-        foundations: 'Technical foundations are in place.',
-        notAvailable: 'Staff sign-in and establishment management come in the next step.',
     },
 };
 

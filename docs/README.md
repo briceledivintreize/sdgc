@@ -12,11 +12,15 @@ Document de référence : [`../cahier_conception_plateforme_commande_qr_gestion_
 | 4 | [03-plan-implementation.md](03-plan-implementation.md) | Phases 0 à 11, critères de sortie, traçabilité des scénarios §20 et des critères §21.4 |
 | 5 | [04-variables-et-services.md](04-variables-et-services.md) | Variables d'environnement et services externes |
 
+## Documentation par phase
+
+| Document | Contenu |
+|---|---|
+| [05-roles-permissions.md](05-roles-permissions.md) | Phase 1 : modèle d'accès, permissions, rôles système, règles R1 à R19, limites connues |
+| [api/openapi.json](api/openapi.json) | Contrat de l'API v1 (OpenAPI, généré par Scramble) |
+
 ## État au 29/11/2026
 
-- Phase 0 : documents de cadrage **terminés**.
-- Socle technique **en place** selon D1 = option A (native) : tests, analyse statique, build et E2E au vert en local.
-- Restent ouverts :
-  - D3 décidée (GitHub, `briceledivintreize/sdgc`) : la CI tournera au premier push ;
-  - construction de l'image Docker : à faire en CI ou après installation de WSL2.
-- Dépôt Git initialisé, aucun commit.
+- **Phase 0 terminée** : cadrage, socle technique, CI au vert (backend, frontend, E2E, image Docker).
+- **Phase 1 terminée en local** (identité et multi-tenancy) : 145 tests Pest, 10 tests Vitest et 14 tests E2E au vert ; Larastan niveau 8 sans erreur. Pas encore commitée ni passée en CI.
+- Facultatif : sortir le projet du dossier `Downloads` (B5).

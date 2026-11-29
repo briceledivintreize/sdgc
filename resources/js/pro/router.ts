@@ -1,9 +1,81 @@
 import { createRouter, createWebHistory } from 'vue-router';
+import { useAuthStore } from './stores/auth';
+
+declare module 'vue-router' {
+    interface RouteMeta {
+        /** Page accessible sans être connecté. */
+        public?: boolean;
+        /** Page réservée aux visiteurs non connectés (connexion, inscription). */
+        guestOnly?: boolean;
+    }
+}
 
 export const router = createRouter({
     history: createWebHistory('/pro/'),
     routes: [
-        { path: '/', name: 'home', component: () => import('./pages/HomePage.vue') },
+        {
+            path: '/connexion',
+            name: 'login',
+            component: () => import('./pages/LoginPage.vue'),
+            meta: { public: true, guestOnly: true },
+        },
+        {
+            path: '/inscription',
+            name: 'register',
+            component: () => import('./pages/RegisterPage.vue'),
+            meta: { public: true, guestOnly: true },
+        },
+        {
+            path: '/invitations/:token',
+            name: 'invitation',
+            component: () => import('./pages/InvitationPage.vue'),
+            meta: { public: true },
+        },
+        { path: '/', name: 'establishments', component: () => import('./pages/EstablishmentsPage.vue') },
+        {
+            path: '/etablissements/nouveau',
+            name: 'establishments.create',
+            component: () => import('./pages/CreateEstablishmentPage.vue'),
+        },
+        {
+            path: '/etablissements/:id',
+            component: () => import('./pages/establishment/EstablishmentLayout.vue'),
+            children: [
+                {
+                    path: '',
+                    name: 'establishment.overview',
+                    component: () => import('./pages/establishment/OverviewPage.vue'),
+                },
+                {
+                    path: 'equipe',
+                    name: 'establishment.team',
+                    component: () => import('./pages/establishment/TeamPage.vue'),
+                },
+                {
+                    path: 'roles',
+                    name: 'establishment.roles',
+                    component: () => import('./pages/establishment/RolesPage.vue'),
+                },
+                {
+                    path: 'journal',
+                    name: 'establishment.audit',
+                    component: () => import('./pages/establishment/AuditPage.vue'),
+                },
+            ],
+        },
         { path: '/:pathMatch(.*)*', redirect: '/' },
     ],
+});
+
+router.beforeEach(async (to) => {
+    const auth = useAuthStore();
+    if (!auth.loaded) await auth.fetchMe().catch(() => null);
+
+    if (!to.meta.public && !auth.user) {
+        return { name: 'login', query: { redirect: to.fullPath } };
+    }
+    if (to.meta.guestOnly && auth.user) {
+        return { name: 'establishments' };
+    }
+    return true;
 });

@@ -23,10 +23,15 @@ return [
 
     'customer_session_ttl_minutes' => (int) env('CUSTOMER_SESSION_TTL_MINUTES', 360),
 
+    // Durée de validité d'une invitation (règle R12).
+    'invitation_ttl_days' => (int) env('INVITATION_TTL_DAYS', 7),
+
     'idempotency_key_ttl_hours' => (int) env('IDEMPOTENCY_KEY_TTL_HOURS', 48),
 
     'rate_limits' => [
         'api_per_minute' => (int) env('RATE_LIMIT_API_PER_MINUTE', 120),
+        // Inscription et parcours publics d'invitation, par adresse IP.
+        'auth_per_minute' => (int) env('RATE_LIMIT_AUTH_PER_MINUTE', 10),
         'public_orders_per_minute' => (int) env('RATE_LIMIT_PUBLIC_ORDERS_PER_MINUTE', 10),
         'public_requests_per_minute' => (int) env('RATE_LIMIT_PUBLIC_REQUESTS_PER_MINUTE', 5),
     ],

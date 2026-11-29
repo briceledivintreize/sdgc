@@ -1,21 +1,44 @@
-import { describe, expect, it, vi } from 'vitest';
-import { apiFetch, ApiError, NetworkError } from './api';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { apiFetch, ApiError, NetworkError, readXsrfToken } from './api';
 
 function jsonResponse(body: unknown, status = 200, contentType = 'application/json'): Response {
     return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': contentType } });
 }
 
+afterEach(() => {
+    document.cookie = 'XSRF-TOKEN=; Max-Age=0; path=/';
+});
+
 describe('apiFetch', () => {
-    it('préfixe /api/v1 et envoie du JSON', async () => {
+    it('préfixe /api/v1, envoie du JSON et le jeton CSRF sur une écriture', async () => {
+        document.cookie = 'XSRF-TOKEN=jeton%3Dcsrf; path=/';
         const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(jsonResponse({ ok: true }));
 
         const result = await apiFetch<{ ok: boolean }>('/orders', { method: 'POST', body: { a: 1 } });
 
         expect(result).toEqual({ ok: true });
         const [url, init] = fetchMock.mock.calls[0]!;
+        const headers = init?.headers as Record<string, string>;
         expect(url).toBe('/api/v1/orders');
         expect(init?.body).toBe('{"a":1}');
-        expect((init?.headers as Record<string, string>)['Content-Type']).toBe('application/json');
+        expect(headers['Content-Type']).toBe('application/json');
+        expect(headers['X-XSRF-TOKEN']).toBe('jeton=csrf');
+    });
+
+    it('obtient d’abord un cookie CSRF s’il manque, mais pas pour une lecture', async () => {
+        const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => jsonResponse({ ok: true }));
+
+        await apiFetch('/orders');
+        expect(fetchMock.mock.calls.map((c) => c[0])).toEqual(['/api/v1/orders']);
+
+        fetchMock.mockClear();
+        await apiFetch('/orders', { method: 'POST', body: {} });
+        expect(fetchMock.mock.calls.map((c) => c[0])).toEqual(['/sanctum/csrf-cookie', '/api/v1/orders']);
+    });
+
+    it('lit le cookie XSRF-TOKEN décodé', () => {
+        expect(readXsrfToken('a=1; XSRF-TOKEN=abc%3D%3D; b=2')).toBe('abc==');
+        expect(readXsrfToken('a=1')).toBeNull();
     });
 
     it('transforme un problème RFC 9457 en ApiError avec son code métier', async () => {

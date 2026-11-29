@@ -18,6 +18,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Limiteur « api » défini dans AppServiceProvider (cahier §15.1 : rate limiting).
         $middleware->throttleApi();
+        // Authentification du personnel par cookie de session + CSRF (Sanctum SPA).
+        $middleware->statefulApi();
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Toute erreur de l'API est rendue en application/problem+json (RFC 9457).

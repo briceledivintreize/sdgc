@@ -3,13 +3,31 @@ import { defineConfig, devices } from '@playwright/test';
 /*
  * Tests de bout en bout (cahier §21.3). Interfaces vérifiées en mobile (client)
  * et en tablette (opérations), conformément au §16.1.
- * Prérequis : `npm run build` puis une base PostgreSQL accessible.
+ *
+ * Base dédiée « sgdc_e2e », recréée par tests/e2e/global-setup.ts à chaque
+ * lancement : la base de développement n'est jamais touchée.
+ * Prérequis : `npm run build` et la base sgdc_e2e créée (voir README).
  */
 const port = Number(process.env.E2E_PORT ?? 8010);
 
+export const e2eEnv = {
+    APP_ENV: 'local',
+    APP_URL: `http://127.0.0.1:${port}`,
+    DB_DATABASE: process.env.E2E_DB_DATABASE ?? 'sgdc_e2e',
+    QUEUE_CONNECTION: 'sync',
+    MAIL_MAILER: 'log',
+    RATE_LIMIT_AUTH_PER_MINUTE: '1000',
+    RATE_LIMIT_API_PER_MINUTE: '1000',
+    SANCTUM_STATEFUL_DOMAINS: `127.0.0.1:${port},localhost:${port}`,
+};
+
 export default defineConfig({
     testDir: 'tests/e2e',
+    globalSetup: './tests/e2e/global-setup.ts',
     fullyParallel: true,
+    // Le serveur PHP intégré traite une requête à la fois : au-delà de 2 workers,
+    // les tests se disputent le serveur et deviennent instables.
+    workers: 2,
     forbidOnly: !!process.env.CI,
     retries: process.env.CI ? 1 : 0,
     reporter: process.env.CI ? 'github' : 'list',
@@ -23,8 +41,12 @@ export default defineConfig({
         { name: 'tablette', use: { ...devices['Galaxy Tab S4 landscape'], defaultBrowserType: 'chromium' } },
     ],
     webServer: {
-        command: `php artisan serve --host=127.0.0.1 --port=${port}`,
+        // Serveur PHP intégré lancé directement : `artisan serve` filtre les variables
+        // d'environnement transmises au serveur et ignorerait la base e2e.
+        command: `php -S 127.0.0.1:${port} ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php`,
+        cwd: 'public',
         url: `http://127.0.0.1:${port}/up`,
+        env: e2eEnv,
         reuseExistingServer: !process.env.CI,
         timeout: 60_000,
     },

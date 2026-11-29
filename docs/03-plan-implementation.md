@@ -37,8 +37,8 @@
 - [x] Convention `app/Modules/*` documentée et vérifiée (les modules sont créés à leur phase) ; `Support/Money`.
 - [x] Outils qualité : Pint, Larastan niveau 8, ESLint, Prettier ; Pest 5 + tests d'architecture ; Vitest ; Playwright (Chromium seul).
 - [x] Format d'erreur RFC 9457, versionnage `/api/v1`, limitation de débit. *Le squelette OpenAPI est reporté à la Phase 1, avec les premiers vrais endpoints.*
-- [x] `Dockerfile` multi-étapes + `compose.yaml` (syntaxe validée). *Image non construite en local : moteur Docker indisponible (B1).*
-- [x] CI GitHub Actions : lint, analyse statique, tests sur PostgreSQL 18, E2E, build de l'image. *Dépôt distant : `github.com/briceledivintreize/sdgc` (D3) ; première exécution au premier push.*
+- [x] `Dockerfile` multi-étapes + `compose.yaml`. *Image construite avec succès en CI (moteur Docker indisponible en local, B1).*
+- [x] CI GitHub Actions (`github.com/briceledivintreize/sdgc`, D3) : lint, analyse statique, tests sur PostgreSQL 18, E2E, build de l'image. **Au vert.**
 - [x] `.env.example` complet ; `README` d'installation ; route de santé `/up` ; `/api/v1/system/status`.
 
 **Livrable** : application exécutable, architecture documentée.
@@ -46,18 +46,19 @@
 
 ## Phase 1 — Identité et multi-tenancy
 
-**Contenu**
-- Authentification du personnel (e-mail ou téléphone), limitation des tentatives.
-- Organisations, établissements, membres.
-- Rôles système et personnalisés, permissions, deux portées.
-- Invitations.
-- Trait `BelongsToEstablishment`, middleware de contexte, Policies.
-- Journal d'audit.
-- `plans` + `establishment_features` (D6).
-- Interface `pro` : connexion, création d'établissement, équipe.
+**Contenu** — *réalisé le 29/11/2026, règles détaillées dans [05-roles-permissions.md](05-roles-permissions.md)*
+- [x] Authentification du personnel (e-mail ou téléphone), limitation des tentatives.
+- [x] Organisations, établissements, membres.
+- [x] Rôles système et personnalisés, permissions, deux portées, garde-fous anti-escalade.
+- [x] Invitations (e-mail, ou lien à transmettre pour un téléphone).
+- [x] Trait `BelongsToEstablishment`, middleware de contexte, contrat `Authorizer`. Les vérifications passent par l'`Authorizer` plutôt que par des Policies Laravel : il couvre les deux portées.
+- [x] Journal d'audit en ajout seul.
+- [ ] ~~`plans` + `establishment_features` (D6)~~ — **reporté** : aucune fonctionnalité ne les utilise encore (voir D6 révisée).
+- [x] Interface `pro` : connexion, inscription, établissements, fiche, équipe, rôles, journal, acceptation d'invitation.
+- [x] Spécification OpenAPI générée (`docs/api/openapi.json`, Scramble).
 
-**Livrable** : un propriétaire crée un établissement et invite son équipe.
-**Tests** : permissions par rôle ; cumul de rôles ; **isolation A/B sur chaque endpoint** (scénario 11) ; invitation expirée ou réutilisée.
+**Livrable** : un propriétaire crée un établissement et invite son équipe. **Atteint**, vérifié par le test E2E `tests/e2e/phase1-team.spec.ts` en mobile et en tablette.
+**Tests** : permissions par rôle ; cumul de rôles ; **isolation A/B sur chaque endpoint** (scénario 11, avec un test qui échoue si une route d'établissement n'est pas couverte) ; invitation expirée, révoquée ou réutilisée.
 
 ## Phase 2 — Espaces, tables et QR Codes
 

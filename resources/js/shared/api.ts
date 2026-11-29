@@ -46,20 +46,45 @@ export interface ApiRequestOptions extends Omit<RequestInit, 'body'> {
 
 export const API_BASE = '/api/v1';
 
-export async function apiFetch<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
+const SAFE_METHODS = ['GET', 'HEAD', 'OPTIONS'];
+
+/** Jeton CSRF déposé par Laravel dans le cookie XSRF-TOKEN (Sanctum SPA). */
+export function readXsrfToken(cookies: string = document.cookie): string | null {
+    const match = cookies.split('; ').find((c) => c.startsWith('XSRF-TOKEN='));
+    return match ? decodeURIComponent(match.slice('XSRF-TOKEN='.length)) : null;
+}
+
+async function ensureCsrfCookie(): Promise<void> {
+    if (readXsrfToken() !== null) return;
+    try {
+        await fetch('/sanctum/csrf-cookie', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+    } catch (error) {
+        throw new NetworkError(error);
+    }
+}
+
+export async function apiFetch<T>(path: string, options: ApiRequestOptions = {}, retried = false): Promise<T> {
     const { body, timeoutMs = 10_000, headers, ...init } = options;
+    const method = (init.method ?? 'GET').toUpperCase();
+    const mutating = !SAFE_METHODS.includes(method);
+
+    if (mutating) await ensureCsrfCookie();
+
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const xsrf = mutating ? readXsrfToken() : null;
 
     let response: Response;
     try {
         response = await fetch(`${API_BASE}${path}`, {
             credentials: 'same-origin',
             ...init,
+            method,
             headers: {
                 Accept: 'application/json',
                 'X-Requested-With': 'XMLHttpRequest',
                 ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+                ...(xsrf !== null ? { 'X-XSRF-TOKEN': xsrf } : {}),
                 ...headers,
             },
             body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -69,6 +94,12 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {})
         throw new NetworkError(error);
     } finally {
         clearTimeout(timer);
+    }
+
+    // Jeton CSRF expiré (419) : on en obtient un nouveau et on réessaie une seule fois.
+    if (response.status === 419 && mutating && !retried) {
+        document.cookie = 'XSRF-TOKEN=; Max-Age=0; path=/';
+        return apiFetch<T>(path, options, true);
     }
 
     if (!response.ok) {

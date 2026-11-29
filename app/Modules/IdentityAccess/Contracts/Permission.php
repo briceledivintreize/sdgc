@@ -1,0 +1,45 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\IdentityAccess\Contracts;
+
+/**
+ * Catalogue des permissions (docs/05-roles-permissions.md §2).
+ * Chaque phase y ajoute ses permissions, puis lance `php artisan sgdc:sync-permissions`
+ * (appelé par une migration).
+ */
+enum Permission: string
+{
+    // Portée organisation
+    case EstablishmentsCreate = 'establishments.create';
+
+    // Portée établissement
+    case EstablishmentView = 'establishment.view';
+    case EstablishmentUpdate = 'establishment.update';
+    case TeamView = 'team.view';
+    case TeamInvite = 'team.invite';
+    case TeamManage = 'team.manage';
+    case RolesManage = 'roles.manage';
+    case AuditView = 'audit.view';
+
+    public function scope(): PermissionScope
+    {
+        return match ($this) {
+            self::EstablishmentsCreate => PermissionScope::Organization,
+            default => PermissionScope::Establishment,
+        };
+    }
+
+    /** @return list<self> */
+    public static function forScope(PermissionScope $scope): array
+    {
+        return array_values(array_filter(self::cases(), fn (self $p): bool => $p->scope() === $scope));
+    }
+
+    /** @return list<string> */
+    public static function keys(): array
+    {
+        return array_map(fn (self $p): string => $p->value, self::cases());
+    }
+}

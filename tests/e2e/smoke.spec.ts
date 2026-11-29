@@ -26,7 +26,14 @@ test('le bundle client ne contient pas le code de l’espace professionnel', asy
     await expect(page.getByTestId('not-available')).toBeVisible();
 
     expect(scripts.some((url) => /\/assets\/client-[\w-]+\.js$/.test(url))).toBe(true);
-    expect(scripts.some((url) => /\/assets\/pro-[\w-]+\.js$/.test(url) || url.includes('HomePage'))).toBe(false);
+    const proChunk =
+        /\/assets\/(pro|EstablishmentLayout|(Login|Register|Invitation|Establishments|CreateEstablishment|Overview|Team|Roles|Audit)Page)-[\w-]+\.js$/;
+    expect(scripts.filter((url) => proChunk.test(url))).toEqual([]);
+
+    // Aucun texte des interfaces internes n'est envoyé au client (cahier §0.1 r.12).
+    const sources = await Promise.all(scripts.map((url) => page.request.get(url).then((r) => r.text())));
+    expect(sources.join('\n')).not.toContain('Espace professionnel');
+    expect(sources.join('\n')).not.toContain('journal d’audit');
 });
 
 test('le badge passe à « Serveur injoignable » si l’API ne répond plus', async ({ page }) => {

@@ -78,12 +78,12 @@ jobs:
       postgres:
         image: postgres:18-alpine
         env:
-          POSTGRES_DB: sgdc
+          POSTGRES_DB: sgdc_e2e
           POSTGRES_USER: sgdc
           POSTGRES_PASSWORD: ci-test-only
         ports: ['5432:5432']
         options: >-
-          --health-cmd "pg_isready -U sgdc -d sgdc"
+          --health-cmd "pg_isready -U sgdc -d sgdc_e2e"
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       DB_HOST: 127.0.0.1
@@ -102,7 +102,8 @@ jobs:
           cache: npm
       - run: composer install --no-interaction --no-progress --prefer-dist
       - run: npm ci
-      - run: cp .env.example .env && php artisan key:generate && php artisan migrate --force
+      # La base sgdc_e2e est recréée par tests/e2e/global-setup.ts (migrate:fresh).
+      - run: cp .env.example .env && php artisan key:generate
       - run: npx vite build
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test

@@ -65,7 +65,9 @@ Le cahier place « Demande d'addition » en V1.1 (§3.2), mais le scénario 12 e
 
 ### D6 — Abonnements SaaS (avant la Phase 11)
 
-Le module 20 (abonnements, §3.1, §11.3) ne figure ni dans le MVP ni dans les phases du §22. **Proposition** : en Phase 1, des tables minimales `plans` et `establishment_features` pour activer ou désactiver des fonctions (stocks, multi-sites…), sans facturation. La facturation SaaS viendra après le pilote. Conforme au §2.2 : grille administrable, pas de commission par commande.
+Le module 20 (abonnements, §3.1, §11.3) ne figure ni dans le MVP ni dans les phases du §22.
+
+**Révision du 29/11/2026** : les tables `plans` et `establishment_features` ne sont **pas** créées en Phase 1. Aucune fonctionnalité ne les utiliserait encore, et le cahier demande de ne pas construire par anticipation (§0.1 r.7). Elles seront créées avec la première fonctionnalité soumise à abonnement (stocks, Phase 9) ou avec l'administration SaaS. Conforme au §2.2 : grille administrable, pas de commission par commande.
 
 ## 3. Écarts et imprécisions relevés dans le cahier
 

@@ -3,16 +3,17 @@
 SaaS multi-établissements. Le client scanne le QR Code de sa table, commande depuis son téléphone et suit sa commande. Le personnel reçoit les commandes sur le bon poste, prépare, livre et encaisse. Le gérant pilote.
 
 - **Référence fonctionnelle et technique** : [`cahier_conception_plateforme_commande_qr_gestion_etablissements.md`](cahier_conception_plateforme_commande_qr_gestion_etablissements.md). En cas de doute, le cahier fait foi.
-- **Cadrage (Phase 0)** : [`docs/`](docs/README.md) — audit, architecture, blocages et décisions, plan par phases, variables et services.
+- **Documentation** : [`docs/`](docs/README.md) — cadrage (Phase 0), rôles et permissions (Phase 1), contrat d'API OpenAPI.
 
 ## État d'avancement
 
 | Phase | Statut |
 |---|---|
-| 0 — Audit et fondations | Socle technique en place. CI GitHub Actions écrite, pas encore exécutée ; image Docker non construite en local |
-| 1 — Identité et multi-tenancy | À venir |
+| 0 — Audit et fondations | **Terminée** : socle technique en place, CI au vert (backend, frontend, E2E, image Docker) |
+| 1 — Identité et multi-tenancy | **Terminée** : comptes du personnel, établissements, équipe, rôles et permissions, invitations, journal d'audit, isolation entre établissements |
+| 2 — Espaces, tables et QR Codes | À venir |
 
-Aucune fonctionnalité métier n'existe encore. Les écrans indiquent explicitement ce qui n'est pas disponible (cahier §0.1 r.8).
+Les fonctions des phases suivantes (QR Codes, menu, commandes…) n'existent pas encore. Les écrans indiquent explicitement ce qui n'est pas disponible (cahier §0.1 r.8). Les limites connues de la Phase 1 sont listées dans [`docs/05-roles-permissions.md`](docs/05-roles-permissions.md) §6.
 
 ## Stack
 
@@ -37,7 +38,7 @@ Dans `.env`, renseigner :
 - `DB_PASSWORD` ;
 - `APP_NODE_ID`, avec un UUID qu'on peut générer par `php -r "require 'vendor/autoload.php'; echo Illuminate\Support\Str::uuid7();"`.
 
-Créer ensuite les bases `sgdc` (développement) et `sgdc_testing` (tests), avec pour propriétaire le rôle `sgdc`, puis :
+Créer ensuite les bases `sgdc` (développement), `sgdc_testing` (tests PHP) et `sgdc_e2e` (tests de bout en bout, recréée à chaque lancement), avec pour propriétaire le rôle `sgdc`, puis :
 
 ```powershell
 php artisan migrate

@@ -7,3 +7,49 @@
 @theme {
     --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
+
+/*
+ * Composants de base de l'espace professionnel. Cibles tactiles ≥ 44 px
+ * (tablette d'abord pour les opérations, cahier §16.1), contraste suffisant.
+ */
+@layer components {
+    .card {
+        @apply rounded-xl bg-white p-5 shadow-sm ring-1 ring-stone-200 sm:p-6;
+    }
+    .label {
+        @apply mb-1 block text-sm font-medium text-stone-800;
+    }
+    .hint {
+        @apply mt-1 text-xs text-stone-500;
+    }
+    .field-error {
+        @apply mt-1 text-sm text-red-700;
+    }
+    .input {
+        @apply block min-h-11 w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base text-stone-900 focus:border-teal-700 focus:ring-2 focus:ring-teal-700/30 focus:outline-none aria-invalid:border-red-600;
+    }
+    .btn,
+    .btn-primary,
+    .btn-secondary,
+    .btn-danger {
+        @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60;
+    }
+    .btn-primary {
+        @apply bg-teal-700 text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700;
+    }
+    .btn-secondary {
+        @apply bg-white text-stone-800 ring-1 ring-stone-300 hover:bg-stone-50;
+    }
+    .btn-danger {
+        @apply bg-white text-red-700 ring-1 ring-red-300 hover:bg-red-50;
+    }
+    .alert-error {
+        @apply rounded-lg bg-red-50 p-3 text-sm text-red-800 ring-1 ring-red-200;
+    }
+    .alert-success {
+        @apply rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900 ring-1 ring-emerald-200;
+    }
+    .badge {
+        @apply inline-flex items-center rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-700;
+    }
+}

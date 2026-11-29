@@ -6,7 +6,8 @@ Un module est créé **au moment où sa phase commence**, et pas avant : on ne c
 
 | Module | Phase |
 |---|---|
-| IdentityAccess, Tenancy, Establishments, AuditSecurity, Subscriptions (minimal) | 1 |
+| IdentityAccess, Tenancy, Establishments, AuditSecurity | 1 (**créés**) |
+| Subscriptions | Avec la première fonction soumise à abonnement (D6 révisée) |
 | FloorManagement, QrAccess | 2 |
 | Catalog, PricingTaxes | 3 |
 | Ordering | 4 |
