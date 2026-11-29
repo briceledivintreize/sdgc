@@ -12,12 +12,21 @@ import { defineConfig } from 'vite';
  * Aucune police ni ressource externe : l'application doit fonctionner sur un
  * réseau faible et, à terme, sur un réseau local sans Internet (cahier §12).
  */
+
+// Sous Vitest, le plugin Laravel est inutile, et il refuse de démarrer quand la
+// variable CI est définie (GitHub Actions) : on ne le charge pas pour les tests.
+const isVitest = process.env.VITEST !== undefined;
+
 export default defineConfig({
     plugins: [
-        laravel({
-            input: ['resources/js/client/main.ts', 'resources/js/pro/main.ts'],
-            refresh: true,
-        }),
+        ...(isVitest
+            ? []
+            : [
+                  laravel({
+                      input: ['resources/js/client/main.ts', 'resources/js/pro/main.ts'],
+                      refresh: true,
+                  }),
+              ]),
         vue({
             template: {
                 transformAssetUrls: { base: null, includeAbsolute: false },
