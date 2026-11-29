@@ -23,6 +23,12 @@ enum Permission: string
     case RolesManage = 'roles.manage';
     case AuditView = 'audit.view';
 
+    // Phase 2 — salle, tables, QR Codes (docs/06-salle-tables-qr.md §2)
+    case FloorView = 'floor.view';
+    case FloorManage = 'floor.manage';
+    case TablesOperate = 'tables.operate';
+    case QrManage = 'qr.manage';
+
     public function scope(): PermissionScope
     {
         return match ($this) {

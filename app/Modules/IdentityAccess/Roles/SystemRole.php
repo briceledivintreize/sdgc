@@ -64,9 +64,13 @@ enum SystemRole: string
         return match ($this) {
             self::Owner => Permission::cases(),
             self::Manager => Permission::forScope(PermissionScope::Establishment),
-            self::FloorManager => [Permission::EstablishmentView, Permission::TeamView],
-            self::Auditor => [Permission::EstablishmentView, Permission::TeamView, Permission::AuditView],
-            self::Waiter, self::Kitchen, self::Bar, self::Cashier, self::StockManager => [Permission::EstablishmentView],
+            self::FloorManager => [
+                Permission::EstablishmentView, Permission::TeamView,
+                Permission::FloorView, Permission::FloorManage, Permission::TablesOperate, Permission::QrManage,
+            ],
+            self::Waiter, self::Cashier => [Permission::EstablishmentView, Permission::FloorView, Permission::TablesOperate],
+            self::Auditor => [Permission::EstablishmentView, Permission::TeamView, Permission::AuditView, Permission::FloorView],
+            self::Kitchen, self::Bar, self::StockManager => [Permission::EstablishmentView],
         };
     }
 }

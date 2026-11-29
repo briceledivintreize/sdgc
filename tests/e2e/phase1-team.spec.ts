@@ -1,40 +1,11 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { createEstablishment, logout, PASSWORD, registerOwner, uniqueEmail } from './helpers';
 
 /*
  * Livrable de la Phase 1 (cahier §22) : « un propriétaire peut créer un
  * établissement et inviter son équipe », puis isolation entre établissements
  * (scénario 11).
  */
-
-const PASSWORD = 'motdepasse-e2e-solide';
-
-function uniqueEmail(prefix: string, testInfo: { project: { name: string } }): string {
-    return `${prefix}-${testInfo.project.name}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
-}
-
-async function registerOwner(page: Page, email: string, name: string): Promise<void> {
-    await page.goto('/pro/inscription');
-    await page.getByLabel('Nom complet').fill(name);
-    await page.getByLabel('E-mail ou téléphone').fill(email);
-    await page.getByLabel('Mot de passe', { exact: true }).fill(PASSWORD);
-    await page.getByLabel('Confirmer le mot de passe').fill(PASSWORD);
-    await page.getByRole('button', { name: 'Créer mon compte' }).click();
-    await expect(page.getByRole('heading', { name: 'Nouvel établissement' })).toBeVisible();
-}
-
-async function createEstablishment(page: Page, name: string): Promise<string> {
-    await page.getByLabel('Nom', { exact: true }).fill(name);
-    await page.getByLabel('Type').selectOption('restaurant');
-    await page.getByRole('button', { name: 'Créer un établissement' }).click();
-    await expect(page.getByTestId('establishment-name')).toHaveText(name);
-    await expect(page.getByTestId('order-acceptance')).toContainText('Suspendues');
-    return page.url().split('/etablissements/')[1]!.split('/')[0]!;
-}
-
-async function logout(page: Page): Promise<void> {
-    await page.getByRole('button', { name: 'Se déconnecter' }).click();
-    await expect(page.getByRole('heading', { name: 'Connexion' })).toBeVisible();
-}
 
 test('un propriétaire crée son établissement et invite un gérant, qui rejoint l’équipe', async ({ page }, testInfo) => {
     const ownerEmail = uniqueEmail('proprio', testInfo);

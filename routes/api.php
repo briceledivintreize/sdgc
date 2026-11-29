@@ -5,11 +5,17 @@ declare(strict_types=1);
 use App\Http\Controllers\Api\V1\SystemStatusController;
 use App\Modules\AuditSecurity\Http\Controllers\AuditLogController;
 use App\Modules\Establishments\Http\Controllers\EstablishmentController;
+use App\Modules\Establishments\Http\Controllers\EstablishmentSettingsController;
+use App\Modules\FloorManagement\Http\Controllers\AreaController;
+use App\Modules\FloorManagement\Http\Controllers\TableController;
+use App\Modules\FloorManagement\Http\Controllers\TableSessionController;
 use App\Modules\IdentityAccess\Http\Controllers\AuthController;
 use App\Modules\IdentityAccess\Http\Controllers\InvitationController;
 use App\Modules\IdentityAccess\Http\Controllers\PublicInvitationController;
 use App\Modules\IdentityAccess\Http\Controllers\RoleController;
 use App\Modules\IdentityAccess\Http\Controllers\TeamController;
+use App\Modules\QrAccess\Http\Controllers\PublicQrController;
+use App\Modules\QrAccess\Http\Controllers\QrCodeController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -42,6 +48,12 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::post('invitations/{token}/register', [PublicInvitationController::class, 'register'])->name('invitations.register');
     });
 
+    // Accès client par QR Code (cahier §4.1, §15.2). Limité par le limiteur « api » global.
+    Route::prefix('public/qr/{token}')->name('public.qr.')->group(function (): void {
+        Route::get('/', [PublicQrController::class, 'show'])->name('show');
+        Route::post('session', [PublicQrController::class, 'startSession'])->name('session');
+    });
+
     // --- Personnel connecté -------------------------------------------------------
     Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('invitations/{token}/accept', [PublicInvitationController::class, 'accept'])
@@ -71,6 +83,31 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::delete('invitations/{invitation}', [InvitationController::class, 'destroy'])->name('invitations.destroy');
 
                 Route::get('audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
+
+                Route::get('settings', [EstablishmentSettingsController::class, 'show'])->name('settings.show');
+                Route::patch('settings', [EstablishmentSettingsController::class, 'update'])->name('settings.update');
+
+                // --- Salle : zones, tables, sessions (Phase 2) ---
+                Route::get('areas', [AreaController::class, 'index'])->name('areas.index');
+                Route::post('areas', [AreaController::class, 'store'])->name('areas.store');
+                Route::patch('areas/{area}', [AreaController::class, 'update'])->name('areas.update');
+                Route::delete('areas/{area}', [AreaController::class, 'destroy'])->name('areas.destroy');
+
+                Route::get('tables', [TableController::class, 'index'])->name('tables.index');
+                Route::post('tables', [TableController::class, 'store'])->name('tables.store');
+                Route::patch('tables/{table}', [TableController::class, 'update'])->name('tables.update');
+                Route::delete('tables/{table}', [TableController::class, 'destroy'])->name('tables.destroy');
+                Route::put('tables/{table}/status', [TableController::class, 'updateStatus'])->name('tables.status');
+                Route::post('tables/{table}/sessions', [TableSessionController::class, 'store'])->name('tables.sessions.store');
+                Route::post('table-sessions/{session}/close', [TableSessionController::class, 'close'])->name('table-sessions.close');
+
+                // --- QR Codes (Phase 2) ---
+                Route::get('qr-codes', [QrCodeController::class, 'index'])->name('qr-codes.index');
+                Route::get('qr-codes/sheet', [QrCodeController::class, 'sheet'])->name('qr-codes.sheet');
+                Route::post('qr-codes/printed', [QrCodeController::class, 'markPrinted'])->name('qr-codes.printed');
+                Route::post('tables/{table}/qr-codes', [QrCodeController::class, 'store'])->name('tables.qr-codes.store');
+                Route::get('qr-codes/{qrCode}/image', [QrCodeController::class, 'image'])->name('qr-codes.image');
+                Route::delete('qr-codes/{qrCode}', [QrCodeController::class, 'destroy'])->name('qr-codes.destroy');
             });
     });
 });

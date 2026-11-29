@@ -12,5 +12,18 @@ final readonly class EstablishmentData
         public string $name,
         public string $slug,
         public string $status,
+        public string $locale = 'fr',
+        public string $currency = 'XAF',
+        public string $orderAcceptanceStatus = 'paused',
     ) {}
+
+    public function isActive(): bool
+    {
+        return $this->status === 'active';
+    }
+
+    public function acceptsOrders(): bool
+    {
+        return $this->isActive() && $this->orderAcceptanceStatus === 'open';
+    }
 }

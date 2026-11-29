@@ -100,6 +100,51 @@ export interface PublicInvitation {
     account_exists: boolean;
 }
 
+export type TableStatus = 'available' | 'occupied' | 'reserved' | 'cleaning' | 'out_of_service';
+export type TableType = 'table' | 'counter' | 'booth' | 'seat' | 'cabin' | 'private_room';
+
+export interface Area {
+    id: string;
+    name: string;
+    description: string | null;
+    sort_order: number;
+    status: 'active' | 'inactive';
+}
+
+export interface OpenSession {
+    id: string;
+    opened_at: string;
+    guest_count: number | null;
+    responsible: { id: string; name: string | null } | null;
+}
+
+export interface ServiceTable {
+    id: string;
+    area_id: string;
+    display_name: string;
+    table_type: TableType;
+    capacity: number;
+    status: TableStatus;
+    notes: string | null;
+    sort_order: number;
+    open_sessions: OpenSession[];
+}
+
+export interface QrCode {
+    id: string;
+    table_id: string;
+    kind: 'production' | 'test';
+    version: number;
+    status: 'active' | 'revoked';
+    url: string | null;
+    generated_at: string;
+    printed_at: string | null;
+}
+
+export interface EstablishmentSettings {
+    tables: { allow_shared_sessions: boolean; status_after_close: 'available' | 'cleaning' };
+}
+
 export interface AuditEntry {
     id: string;
     action: string;

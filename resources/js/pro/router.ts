@@ -47,6 +47,11 @@ export const router = createRouter({
                     component: () => import('./pages/establishment/OverviewPage.vue'),
                 },
                 {
+                    path: 'salle',
+                    name: 'establishment.floor',
+                    component: () => import('./pages/establishment/FloorPage.vue'),
+                },
+                {
                     path: 'equipe',
                     name: 'establishment.team',
                     component: () => import('./pages/establishment/TeamPage.vue'),

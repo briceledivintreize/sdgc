@@ -32,6 +32,15 @@ it('sert les points d’entrée des deux applications', function (): void {
     $this->get('/')->assertRedirect('/pro');
 });
 
+it('répond 401 (et non 500) à un visiteur non connecté qui ouvre un lien de l’API dans le navigateur', function (): void {
+    [, $establishment] = ownerWithEstablishment();
+    auth()->forgetGuards();
+    $this->flushHeaders();
+
+    $this->get(establishmentApi($establishment, '/qr-codes/sheet'))
+        ->assertStatus(401)->assertJsonPath('code', 'unauthenticated');
+});
+
 it('refuse un jeton QR de forme invalide', function (): void {
     $this->get('/q/trop-court')->assertNotFound();
 });

@@ -33,6 +33,26 @@ function establishmentRoutes(): array
         ['POST', '/invitations'],
         ['DELETE', "/invitations/{$uuid}"],
         ['GET', '/audit-logs'],
+        ['GET', '/settings'],
+        ['PATCH', '/settings'],
+        // Phase 2 — salle et QR Codes
+        ['GET', '/areas'],
+        ['POST', '/areas'],
+        ['PATCH', "/areas/{$uuid}"],
+        ['DELETE', "/areas/{$uuid}"],
+        ['GET', '/tables'],
+        ['POST', '/tables'],
+        ['PATCH', "/tables/{$uuid}"],
+        ['DELETE', "/tables/{$uuid}"],
+        ['PUT', "/tables/{$uuid}/status"],
+        ['POST', "/tables/{$uuid}/sessions"],
+        ['POST', "/table-sessions/{$uuid}/close"],
+        ['GET', '/qr-codes'],
+        ['GET', '/qr-codes/sheet'],
+        ['POST', '/qr-codes/printed'],
+        ['POST', "/tables/{$uuid}/qr-codes"],
+        ['GET', "/qr-codes/{$uuid}/image"],
+        ['DELETE', "/qr-codes/{$uuid}"],
     ];
 }
 
@@ -73,6 +93,24 @@ it('répond 404 identique pour un établissement inexistant ou un identifiant in
 
     $this->actingAs($owner, 'sanctum')->getJson(api('/establishments/01900000-0000-7000-8000-000000000000'))->assertNotFound();
     $this->actingAs($owner, 'sanctum')->getJson(api('/establishments/pas-un-uuid'))->assertNotFound();
+});
+
+it('refuse les objets de B adressés à travers l’établissement A (zones, tables, QR)', function (): void {
+    [$ownerA, $a] = ownerWithEstablishment('A');
+    [$ownerB, $b] = ownerWithEstablishment('B');
+    [$areaB, $tableB] = areaAndTable($b, $ownerB);
+    [$qrB] = qrFor($b, $ownerB, $tableB);
+
+    $as = $this->actingAs($ownerA, 'sanctum');
+    $as->patchJson(establishmentApi($a, "/areas/{$areaB}"), ['name' => 'Piratée'])->assertNotFound();
+    $as->patchJson(establishmentApi($a, "/tables/{$tableB}"), ['display_name' => 'Piratée'])->assertNotFound();
+    $as->putJson(establishmentApi($a, "/tables/{$tableB}/status"), ['status' => 'cleaning'])->assertNotFound();
+    $as->postJson(establishmentApi($a, "/tables/{$tableB}/sessions"))->assertNotFound();
+    $as->postJson(establishmentApi($a, "/tables/{$tableB}/qr-codes"))->assertNotFound();
+    $as->get(establishmentApi($a, "/qr-codes/{$qrB}/image"))->assertNotFound();
+    $as->deleteJson(establishmentApi($a, "/qr-codes/{$qrB}"))->assertNotFound();
+    $as->postJson(establishmentApi($a, '/qr-codes/printed'), ['qr_code_ids' => [$qrB]])->assertOk()->assertJsonPath('data.marked', 0);
+    $as->get(establishmentApi($a, '/qr-codes/sheet?table_ids[]='.$tableB), ['Accept' => 'application/json'])->assertStatus(422);
 });
 
 it('ne laisse fuiter aucune donnée de B dans les listes de A', function (): void {

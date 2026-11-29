@@ -29,6 +29,8 @@ Le fichier `cahier_conception_plateforme_commande_qr_gestion_etablissements.md` 
 - Montants en entiers (unité mineure) via `App\Support\Money\Money`. Jamais de flottants.
 - Erreurs d'API au format RFC 9457, via `App\Support\Http\ProblemDetails` et `App\Support\Errors\BusinessRuleViolation`.
 - Frontières entre modules : voir `app/Modules/README.md`. Elles sont vérifiées par `tests/Architecture`.
+- Jamais de service propre à la requête (`TenantContext`, `Authorizer`, `EstablishmentDirectory`, `Request`) injecté dans le **constructeur** d'un contrôleur : Laravel met les contrôleurs en cache sur leur route. Utiliser `$this->tenant()`, `$this->authorizer()` ou l'injection de méthode.
+- Toute nouvelle route d'établissement doit être ajoutée à `tests/Feature/Tenancy/IsolationTest.php`. Un test échoue sinon.
 - Tests sur PostgreSQL (base `sgdc_testing`), jamais sur SQLite.
 
 ## Commandes de vérification

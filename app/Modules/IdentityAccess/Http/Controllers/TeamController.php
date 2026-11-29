@@ -7,14 +7,12 @@ namespace App\Modules\IdentityAccess\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\IdentityAccess\Actions\SetMemberStatus;
 use App\Modules\IdentityAccess\Actions\UpdateMemberRoles;
-use App\Modules\IdentityAccess\Contracts\Authorizer;
 use App\Modules\IdentityAccess\Contracts\Permission;
 use App\Modules\IdentityAccess\Models\Role;
 use App\Modules\IdentityAccess\Models\User;
 use App\Modules\IdentityAccess\Models\UserRole;
 use App\Modules\Tenancy\Contracts\Memberships;
 use App\Modules\Tenancy\Contracts\MemberStatus;
-use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -24,16 +22,11 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 /** Membres de l'établissement courant et leurs rôles. */
 final class TeamController extends Controller
 {
-    public function __construct(
-        private readonly Authorizer $authorizer,
-        private readonly TenantContext $context,
-    ) {}
-
     public function index(Request $request, Memberships $memberships): JsonResponse
     {
-        $establishmentId = $this->context->requireEstablishmentId();
-        $organizationId = $this->context->requireOrganizationId();
-        $this->authorizer->authorize(self::userId($request), Permission::TeamView, $establishmentId);
+        $establishmentId = $this->tenant()->requireEstablishmentId();
+        $organizationId = $this->tenant()->requireOrganizationId();
+        $this->authorizer()->authorize(self::userId($request), Permission::TeamView, $establishmentId);
 
         $members = collect($memberships->establishmentMembers($establishmentId))->keyBy('userId');
 
@@ -74,14 +67,14 @@ final class TeamController extends Controller
     public function updateRoles(Request $request, string $establishment, string $user, UpdateMemberRoles $update): JsonResponse
     {
         $actorId = self::userId($request);
-        $this->authorizer->authorize($actorId, Permission::TeamManage, $this->context->requireEstablishmentId());
+        $this->authorizer()->authorize($actorId, Permission::TeamManage, $this->tenant()->requireEstablishmentId());
 
         $data = $request->validate([
             'role_ids' => ['required', 'array', 'min:1', 'max:10'],
             'role_ids.*' => ['required', 'uuid', 'distinct'],
         ]);
 
-        $update($actorId, $this->context->requireOrganizationId(), $this->context->requireEstablishmentId(), self::uuid($user), $data['role_ids']);
+        $update($actorId, $this->tenant()->requireOrganizationId(), $this->tenant()->requireEstablishmentId(), self::uuid($user), $data['role_ids']);
 
         return new JsonResponse(null, 204);
     }
@@ -89,14 +82,14 @@ final class TeamController extends Controller
     public function updateStatus(Request $request, string $establishment, string $user, SetMemberStatus $setStatus): JsonResponse
     {
         $actorId = self::userId($request);
-        $this->authorizer->authorize($actorId, Permission::TeamManage, $this->context->requireEstablishmentId());
+        $this->authorizer()->authorize($actorId, Permission::TeamManage, $this->tenant()->requireEstablishmentId());
 
         $data = $request->validate(['status' => ['required', Rule::enum(MemberStatus::class)]]);
 
         $setStatus(
             $actorId,
-            $this->context->requireOrganizationId(),
-            $this->context->requireEstablishmentId(),
+            $this->tenant()->requireOrganizationId(),
+            $this->tenant()->requireEstablishmentId(),
             self::uuid($user),
             MemberStatus::from($data['status']),
         );

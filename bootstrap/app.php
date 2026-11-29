@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Support\Errors\BusinessRuleViolation;
 use App\Support\Http\ProblemDetails;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -20,8 +21,18 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->throttleApi();
         // Authentification du personnel par cookie de session + CSRF (Sanctum SPA).
         $middleware->statefulApi();
+        // Cookie de session client : sa valeur est un secret aléatoire dont seul le hash est
+        // stocké (R40). Il n'est pas chiffré, pour un comportement identique quelle que soit la requête.
+        $middleware->encryptCookies(except: ['sgdc_customer_session']);
+        // Visiteur non connecté sur une page web : page de connexion de l'espace pro.
+        // (Sur l'API, la réponse reste un 401 problem+json.)
+        $middleware->redirectGuestsTo('/pro/connexion');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Un refus métier (QR invalide, droit insuffisant…) est une réponse attendue,
+        // pas un incident : il n'encombre pas le journal d'erreurs.
+        $exceptions->dontReport([BusinessRuleViolation::class]);
+
         // Toute erreur de l'API est rendue en application/problem+json (RFC 9457).
         $exceptions->render(function (Throwable $e, Request $request) {
             if (! $request->is('api/*') && ! $request->expectsJson()) {

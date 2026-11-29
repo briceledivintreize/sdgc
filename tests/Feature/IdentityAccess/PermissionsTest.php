@@ -21,8 +21,9 @@ it('installe les 9 rôles système avec leurs permissions', function (): void {
         ->toBe(collect(SystemRole::cases())->map->value->sort()->values()->all());
 
     expect(systemRole(SystemRole::Owner)->permissionKeys())->toBe(collect(Permission::keys())->sort()->values()->all())
-        ->and(systemRole(SystemRole::Waiter)->permissionKeys())->toBe(['establishment.view'])
-        ->and(systemRole(SystemRole::Auditor)->permissionKeys())->toBe(['audit.view', 'establishment.view', 'team.view']);
+        ->and(systemRole(SystemRole::Waiter)->permissionKeys())->toBe(['establishment.view', 'floor.view', 'tables.operate'])
+        ->and(systemRole(SystemRole::Kitchen)->permissionKeys())->toBe(['establishment.view'])
+        ->and(systemRole(SystemRole::Auditor)->permissionKeys())->toBe(['audit.view', 'establishment.view', 'floor.view', 'team.view']);
 });
 
 it('synchronise de façon idempotente', function (): void {
@@ -37,10 +38,10 @@ it('synchronise de façon idempotente', function (): void {
 
 it('cumule les permissions de plusieurs rôles dans un établissement (§11.2)', function (): void {
     [, $establishment] = ownerWithEstablishment();
-    $user = memberOf($establishment, SystemRole::Waiter, SystemRole::Auditor);
+    $user = memberOf($establishment, SystemRole::Kitchen, SystemRole::Auditor);
 
     expect(app(Authorizer::class)->permissionsIn($user->id, $establishment->id))
-        ->toBe(['audit.view', 'establishment.view', 'team.view']);
+        ->toBe(['audit.view', 'establishment.view', 'floor.view', 'team.view']);
 });
 
 it('ne donne aucun droit dans un autre établissement de la même organisation (§11.2)', function (): void {

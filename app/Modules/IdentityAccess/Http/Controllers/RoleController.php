@@ -7,12 +7,10 @@ namespace App\Modules\IdentityAccess\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\IdentityAccess\Actions\DeleteCustomRole;
 use App\Modules\IdentityAccess\Actions\SaveCustomRole;
-use App\Modules\IdentityAccess\Contracts\Authorizer;
 use App\Modules\IdentityAccess\Contracts\Permission;
 use App\Modules\IdentityAccess\Contracts\PermissionScope;
 use App\Modules\IdentityAccess\Models\Role;
 use App\Support\Collections\Ids;
-use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -22,18 +20,13 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 /** Rôles utilisables dans l'établissement : système + personnalisés (règle R11). */
 final class RoleController extends Controller
 {
-    public function __construct(
-        private readonly Authorizer $authorizer,
-        private readonly TenantContext $context,
-    ) {}
-
     public function index(Request $request): JsonResponse
     {
         $actorId = self::userId($request);
-        $establishmentId = $this->context->requireEstablishmentId();
-        $this->authorizer->authorize($actorId, Permission::TeamView, $establishmentId);
+        $establishmentId = $this->tenant()->requireEstablishmentId();
+        $this->authorizer()->authorize($actorId, Permission::TeamView, $establishmentId);
 
-        $mine = $this->authorizer->permissionsIn($actorId, $establishmentId);
+        $mine = $this->authorizer()->permissionsIn($actorId, $establishmentId);
         $roles = Role::query()->assignableIn($establishmentId)->orderByDesc('is_system')->orderBy('name')->get();
         $permissions = Role::permissionMap(Ids::of($roles->pluck('id')));
 
@@ -58,11 +51,11 @@ final class RoleController extends Controller
     public function store(Request $request, SaveCustomRole $save): JsonResponse
     {
         $actorId = self::userId($request);
-        $this->authorizer->authorize($actorId, Permission::RolesManage, $this->context->requireEstablishmentId());
+        $this->authorizer()->authorize($actorId, Permission::RolesManage, $this->tenant()->requireEstablishmentId());
         $data = self::validated($request);
 
         $role = $save(
-            $actorId, $this->context->requireOrganizationId(), $this->context->requireEstablishmentId(),
+            $actorId, $this->tenant()->requireOrganizationId(), $this->tenant()->requireEstablishmentId(),
             null, $data['name'], $data['description'] ?? null, $data['permissions'],
         );
 
@@ -72,11 +65,11 @@ final class RoleController extends Controller
     public function update(Request $request, string $establishment, string $role, SaveCustomRole $save): JsonResponse
     {
         $actorId = self::userId($request);
-        $this->authorizer->authorize($actorId, Permission::RolesManage, $this->context->requireEstablishmentId());
+        $this->authorizer()->authorize($actorId, Permission::RolesManage, $this->tenant()->requireEstablishmentId());
         $data = self::validated($request);
 
         $saved = $save(
-            $actorId, $this->context->requireOrganizationId(), $this->context->requireEstablishmentId(),
+            $actorId, $this->tenant()->requireOrganizationId(), $this->tenant()->requireEstablishmentId(),
             $this->findRole($role), $data['name'], $data['description'] ?? null, $data['permissions'],
         );
 
@@ -86,9 +79,9 @@ final class RoleController extends Controller
     public function destroy(Request $request, string $establishment, string $role, DeleteCustomRole $delete): JsonResponse
     {
         $actorId = self::userId($request);
-        $this->authorizer->authorize($actorId, Permission::RolesManage, $this->context->requireEstablishmentId());
+        $this->authorizer()->authorize($actorId, Permission::RolesManage, $this->tenant()->requireEstablishmentId());
 
-        $delete($actorId, $this->context->requireOrganizationId(), $this->context->requireEstablishmentId(), $this->findRole($role));
+        $delete($actorId, $this->tenant()->requireOrganizationId(), $this->tenant()->requireEstablishmentId(), $this->findRole($role));
 
         return new JsonResponse(null, 204);
     }
@@ -100,7 +93,7 @@ final class RoleController extends Controller
             throw new NotFoundHttpException;
         }
 
-        return Role::query()->assignableIn($this->context->requireEstablishmentId())->find($roleId)
+        return Role::query()->assignableIn($this->tenant()->requireEstablishmentId())->find($roleId)
             ?? throw new NotFoundHttpException;
     }
 

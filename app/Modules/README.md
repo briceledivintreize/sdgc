@@ -8,7 +8,7 @@ Un module est créé **au moment où sa phase commence**, et pas avant : on ne c
 |---|---|
 | IdentityAccess, Tenancy, Establishments, AuditSecurity | 1 (**créés**) |
 | Subscriptions | Avec la première fonction soumise à abonnement (D6 révisée) |
-| FloorManagement, QrAccess | 2 |
+| FloorManagement, QrAccess | 2 (**créés**) |
 | Catalog, PricingTaxes | 3 |
 | Ordering | 4 |
 | KitchenBar | 5 |

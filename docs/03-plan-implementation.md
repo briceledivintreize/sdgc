@@ -62,13 +62,14 @@
 
 ## Phase 2 — Espaces, tables et QR Codes
 
-**Contenu**
-- Zones, tables (types et statuts), sessions de table (ouverture, clôture, exclusivité).
-- Jetons QR : génération, hachage, rotation, révocation, test/production.
-- Téléchargement SVG/PNG, planche PDF avec le nom de l'établissement et le numéro de table, marquage « imprimé ».
-- Résolution publique `/q/{token}` et session client.
+**Contenu** — *réalisé le 29/11/2026, règles R20 à R43 dans [06-salle-tables-qr.md](06-salle-tables-qr.md)*
+- [x] Zones, tables (types et statuts), sessions de table (ouverture, clôture, exclusivité sous verrou, partage paramétrable, serveur responsable).
+- [x] Jetons QR : génération, hachage + chiffrement, rotation, révocation, test/production. Un seul jeton actif par type, garanti par un index unique partiel.
+- [x] Téléchargement SVG/PNG, planche PDF avec le nom de l'établissement et le numéro de table, marquage « imprimé ».
+- [x] Résolution publique `/q/{token}` sans effet de bord, session client dans un cookie httpOnly.
+- [x] Paramètres d'établissement typés (§19) : partage de table, statut après clôture.
 
-**Livrable** : un QR Code ouvre le bon établissement et la bonne table.
+**Livrable** : un QR Code ouvre le bon établissement et la bonne table. **Atteint**, vérifié par `tests/e2e/phase2-floor-qr.spec.ts` en mobile et en tablette. Le QR imprimé est relu par un décodeur dans les tests PHP.
 **Tests** : scénarios 1 (partie table), 2 (sessions indépendantes), 16 (nouvelle session après clôture), 17 (QR révoqué) ; jeton invalide ou forgé ; table hors service.
 
 ## Phase 3 — Catalogue

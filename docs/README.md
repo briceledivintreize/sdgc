@@ -17,10 +17,12 @@ Document de référence : [`../cahier_conception_plateforme_commande_qr_gestion_
 | Document | Contenu |
 |---|---|
 | [05-roles-permissions.md](05-roles-permissions.md) | Phase 1 : modèle d'accès, permissions, rôles système, règles R1 à R19, limites connues |
+| [06-salle-tables-qr.md](06-salle-tables-qr.md) | Phase 2 : zones, tables, sessions, QR Codes, sessions client, règles R20 à R43, limites connues |
 | [api/openapi.json](api/openapi.json) | Contrat de l'API v1 (OpenAPI, généré par Scramble) |
 
 ## État au 29/11/2026
 
 - **Phase 0 terminée** : cadrage, socle technique, CI au vert (backend, frontend, E2E, image Docker).
-- **Phase 1 terminée en local** (identité et multi-tenancy) : 145 tests Pest, 10 tests Vitest et 14 tests E2E au vert ; Larastan niveau 8 sans erreur. Pas encore commitée ni passée en CI.
+- **Phase 1 terminée** (identité et multi-tenancy) : CI au vert sur le commit `7caa5ab`.
+- **Phase 2 terminée en local** (salle, tables, QR Codes) : 232 tests Pest, 10 tests Vitest, 18 tests E2E ; Larastan niveau 8 sans erreur. Pas encore commitée ni passée en CI.
 - Facultatif : sortir le projet du dossier `Downloads` (B5).

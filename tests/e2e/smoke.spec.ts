@@ -4,16 +4,14 @@ test('l’espace professionnel se charge et indique que le serveur répond', asy
     await page.goto('/pro');
 
     await expect(page.getByText('Espace professionnel')).toBeVisible();
-    await expect(page.getByRole('status')).toHaveAttribute('data-state', 'online');
+    await expect(page.locator('[role=status][data-state]')).toHaveAttribute('data-state', 'online');
 });
 
-test('la page QR client se charge et n’annonce aucune fonctionnalité non disponible comme opérationnelle', async ({
-    page,
-}) => {
+test('un QR Code inconnu affiche un message clair, sans rien laisser croire', async ({ page }) => {
     await page.goto('/q/AbCdEfGhIjKlMnOp1234');
 
-    await expect(page.getByTestId('not-available')).toBeVisible();
-    await expect(page.getByRole('status')).toHaveAttribute('data-state', 'online');
+    await expect(page.getByTestId('qr-error')).toContainText('pas ou plus valide');
+    await expect(page.locator('[role=status][data-state]')).toHaveAttribute('data-state', 'online');
 });
 
 test('le bundle client ne contient pas le code de l’espace professionnel', async ({ page }) => {
@@ -23,11 +21,11 @@ test('le bundle client ne contient pas le code de l’espace professionnel', asy
     });
 
     await page.goto('/q/AbCdEfGhIjKlMnOp1234');
-    await expect(page.getByTestId('not-available')).toBeVisible();
+    await expect(page.getByTestId('qr-error')).toBeVisible();
 
     expect(scripts.some((url) => /\/assets\/client-[\w-]+\.js$/.test(url))).toBe(true);
     const proChunk =
-        /\/assets\/(pro|EstablishmentLayout|(Login|Register|Invitation|Establishments|CreateEstablishment|Overview|Team|Roles|Audit)Page)-[\w-]+\.js$/;
+        /\/assets\/(pro|EstablishmentLayout|(Login|Register|Invitation|Establishments|CreateEstablishment|Overview|Floor|Team|Roles|Audit)Page|TableCard)-[\w-]+\.js$/;
     expect(scripts.filter((url) => proChunk.test(url))).toEqual([]);
 
     // Aucun texte des interfaces internes n'est envoyé au client (cahier §0.1 r.12).
@@ -38,10 +36,10 @@ test('le bundle client ne contient pas le code de l’espace professionnel', asy
 
 test('le badge passe à « Serveur injoignable » si l’API ne répond plus', async ({ page }) => {
     await page.goto('/pro');
-    await expect(page.getByRole('status')).toHaveAttribute('data-state', 'online');
+    await expect(page.locator('[role=status][data-state]')).toHaveAttribute('data-state', 'online');
 
     await page.route('**/api/v1/system/status', (route) => route.abort('connectionrefused'));
     await page.evaluate(() => window.dispatchEvent(new Event('online')));
 
-    await expect(page.getByRole('status')).toHaveAttribute('data-state', 'degraded');
+    await expect(page.locator('[role=status][data-state]')).toHaveAttribute('data-state', 'degraded');
 });

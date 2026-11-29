@@ -9,13 +9,11 @@ use App\Modules\Establishments\Contracts\EstablishmentDirectory;
 use App\Modules\IdentityAccess\Accounts\Identifier;
 use App\Modules\IdentityAccess\Actions\CreateInvitation;
 use App\Modules\IdentityAccess\Actions\RevokeInvitation;
-use App\Modules\IdentityAccess\Contracts\Authorizer;
 use App\Modules\IdentityAccess\Contracts\Permission;
 use App\Modules\IdentityAccess\Mail\InvitationMail;
 use App\Modules\IdentityAccess\Models\Invitation;
 use App\Modules\IdentityAccess\Models\Role;
 use App\Modules\IdentityAccess\Models\User;
-use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -24,14 +22,9 @@ use Illuminate\Validation\ValidationException;
 /** Invitations de l'établissement courant (règles R12 à R17). */
 final class InvitationController extends Controller
 {
-    public function __construct(
-        private readonly Authorizer $authorizer,
-        private readonly TenantContext $context,
-    ) {}
-
     public function index(Request $request): JsonResponse
     {
-        $this->authorizer->authorize(self::userId($request), Permission::TeamView, $this->context->requireEstablishmentId());
+        $this->authorizer()->authorize(self::userId($request), Permission::TeamView, $this->tenant()->requireEstablishmentId());
 
         $invitations = Invitation::query()
             ->whereNull('accepted_at')
@@ -57,8 +50,8 @@ final class InvitationController extends Controller
     public function store(Request $request, CreateInvitation $create, EstablishmentDirectory $establishments): JsonResponse
     {
         $actorId = self::userId($request);
-        $establishmentId = $this->context->requireEstablishmentId();
-        $this->authorizer->authorize($actorId, Permission::TeamInvite, $establishmentId);
+        $establishmentId = $this->tenant()->requireEstablishmentId();
+        $this->authorizer()->authorize($actorId, Permission::TeamInvite, $establishmentId);
 
         $data = $request->validate([
             'identifier' => ['required', 'string', 'max:255'],
@@ -69,7 +62,7 @@ final class InvitationController extends Controller
             ?? throw ValidationException::withMessages(['identifier' => AuthController::identifierMessage()]);
 
         ['invitation' => $invitation, 'token' => $token] = $create(
-            $actorId, $this->context->requireOrganizationId(), $establishmentId, $target, $data['role_id'],
+            $actorId, $this->tenant()->requireOrganizationId(), $establishmentId, $target, $data['role_id'],
         );
 
         $url = rtrim((string) config('app.url'), '/').'/pro/invitations/'.$token;
@@ -105,7 +98,7 @@ final class InvitationController extends Controller
     public function destroy(Request $request, string $establishment, string $invitation, RevokeInvitation $revoke): JsonResponse
     {
         $actorId = self::userId($request);
-        $this->authorizer->authorize($actorId, Permission::TeamInvite, $this->context->requireEstablishmentId());
+        $this->authorizer()->authorize($actorId, Permission::TeamInvite, $this->tenant()->requireEstablishmentId());
 
         $revoke($actorId, $invitation);
 

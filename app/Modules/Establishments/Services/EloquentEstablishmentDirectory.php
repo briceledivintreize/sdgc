@@ -6,6 +6,7 @@ namespace App\Modules\Establishments\Services;
 
 use App\Modules\Establishments\Contracts\EstablishmentDirectory;
 use App\Modules\Establishments\Data\EstablishmentData;
+use App\Modules\Establishments\Data\EstablishmentSettings;
 use App\Modules\Establishments\Models\Establishment;
 
 final class EloquentEstablishmentDirectory implements EstablishmentDirectory
@@ -27,7 +28,18 @@ final class EloquentEstablishmentDirectory implements EstablishmentDirectory
             $establishment->name,
             $establishment->slug,
             $establishment->status,
+            $establishment->locale,
+            $establishment->currency,
+            $establishment->order_acceptance_status->value,
         );
+    }
+
+    public function settings(string $establishmentId): EstablishmentSettings
+    {
+        $raw = Establishment::query()->whereKey($establishmentId)->value('settings');
+        $decoded = is_string($raw) ? json_decode($raw, true) : $raw;
+
+        return EstablishmentSettings::fromArray(is_array($decoded) ? $decoded : []);
     }
 
     public function idsInOrganizations(array $organizationIds): array

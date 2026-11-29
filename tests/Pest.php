@@ -74,6 +74,38 @@ function memberOf(Establishment $establishment, SystemRole|Role ...$roles): User
     return $user;
 }
 
+/**
+ * Crée une zone et une table via l'API réelle ; renvoie [areaId, tableId].
+ *
+ * @return array{0: string, 1: string}
+ */
+function areaAndTable(Establishment $establishment, User $manager, string $tableName = '08', string $areaName = 'Salle principale'): array
+{
+    $test = test();
+    $areaId = $test->actingAs($manager, 'sanctum')
+        ->postJson(establishmentApi($establishment, '/areas'), ['name' => $areaName])
+        ->assertCreated()->json('data.id');
+    $tableId = $test->actingAs($manager, 'sanctum')
+        ->postJson(establishmentApi($establishment, '/tables'), ['area_id' => $areaId, 'display_name' => $tableName, 'capacity' => 4])
+        ->assertCreated()->json('data.id');
+
+    return [$areaId, $tableId];
+}
+
+/**
+ * Génère un QR via l'API réelle ; renvoie [qrCodeId, jeton en clair extrait de l'URL].
+ *
+ * @return array{0: string, 1: string}
+ */
+function qrFor(Establishment $establishment, User $manager, string $tableId, string $kind = 'production'): array
+{
+    $data = test()->actingAs($manager, 'sanctum')
+        ->postJson(establishmentApi($establishment, "/tables/{$tableId}/qr-codes"), ['kind' => $kind])
+        ->assertCreated()->json('data');
+
+    return [$data['id'], basename((string) $data['url'])];
+}
+
 function api(string $path = ''): string
 {
     return '/api/v1'.$path;
