@@ -1,0 +1,10 @@
+@import 'tailwindcss' source(none);
+
+@source '../js/client';
+@source '../js/shared';
+@source '../views/client.blade.php';
+
+/* Police système : aucune ressource externe (réseau faible, futur mode local, cahier §12). */
+@theme {
+    --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}

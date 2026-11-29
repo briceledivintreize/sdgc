@@ -1,0 +1,22 @@
+# Reverse proxy HTTPS (certificats Let's Encrypt automatiques en production).
+# APP_DOMAIN : nom de domaine public. En local : « localhost » (certificat interne).
+{$APP_DOMAIN:localhost} {
+	root * /var/www/html/public
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	# Ressources versionnées par Vite : cache long.
+	@build path /build/*
+	header @build Cache-Control "public, max-age=31536000, immutable"
+
+	php_fastcgi app:9000
+	file_server
+}

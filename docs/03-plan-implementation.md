@@ -1,0 +1,204 @@
+# 03 — Plan d'implémentation par phases
+
+> Phase 0 — livrable 4/5 (cahier §0.2, §22, §27) · 29/11/2026
+> L'ordre des phases est celui du §22. On ne lance **jamais plusieurs phases en parallèle** : une phase n'est terminée que lorsque ses critères de sortie sont remplis.
+
+## Méthode appliquée à chaque module (§27)
+
+1. Relire la section du cahier concernée.
+2. Vérifier les dépendances avec les modules déjà livrés.
+3. Écrire les règles métier, les permissions et les états.
+4. Concevoir les migrations et les contrats d'API (OpenAPI).
+5. Implémenter le parcours complet, de l'API à l'interface.
+6. Écrire les tests : unitaires, intégration, isolation tenant, idempotence.
+7. Vérifier l'interface sur mobile et sur tablette.
+8. Documenter les limites restantes.
+
+**Compte rendu de fin d'étape** (§0.1 règle 10) : ce qui est terminé, ce qui reste, les fichiers importants modifiés et les tests exécutés avec leur résultat.
+
+## Périmètre
+
+| Bloc | Phases | Correspondance §3.2 |
+|---|---|---|
+| **MVP** | 0 → 8 | Liste « MVP indispensable » complète |
+| Pilote | Jalon après la Phase 8 | §22 : « valider le MVP dans un établissement pilote avant de généraliser » |
+| V1.1 | 9, puis réservations, impression et push (E9) | Chat, stocks, rapports avancés |
+| V2 | 10 | Edge complet, synchronisation |
+| Lancement | 11 | Préproduction |
+
+---
+
+## Phase 0 — Audit et fondations
+
+**Contenu**
+- [x] Audit, architecture, blocages, plan, variables : ce dossier `docs/`.
+- [x] Blocages B2 à B4 levés selon D1 = option A (Composer 2.11, PostgreSQL 18.7, `pdo_pgsql`) ; `git init`. *Projet laissé dans `Downloads` (B5) : à déplacer quand vous le souhaitez.*
+- [x] Squelette Laravel 13 (PHP 8.4) + Vite 8 + Vue 3.5 + TypeScript + Tailwind 4, avec les deux points d'entrée `client` et `pro`.
+- [x] Convention `app/Modules/*` documentée et vérifiée (les modules sont créés à leur phase) ; `Support/Money`.
+- [x] Outils qualité : Pint, Larastan niveau 8, ESLint, Prettier ; Pest 5 + tests d'architecture ; Vitest ; Playwright (Chromium seul).
+- [x] Format d'erreur RFC 9457, versionnage `/api/v1`, limitation de débit. *Le squelette OpenAPI est reporté à la Phase 1, avec les premiers vrais endpoints.*
+- [x] `Dockerfile` multi-étapes + `compose.yaml` (syntaxe validée). *Image non construite en local : moteur Docker indisponible (B1).*
+- [x] CI GitHub Actions : lint, analyse statique, tests sur PostgreSQL 18, E2E, build de l'image. *Dépôt distant : `github.com/briceledivintreize/sdgc` (D3) ; première exécution au premier push.*
+- [x] `.env.example` complet ; `README` d'installation ; route de santé `/up` ; `/api/v1/system/status`.
+
+**Livrable** : application exécutable, architecture documentée.
+**Critères de sortie** : installation à partir du README sur un poste vierge ; CI au vert ; `/up` répond ; un test d'architecture échoue volontairement si un module importe le modèle d'un autre.
+
+## Phase 1 — Identité et multi-tenancy
+
+**Contenu**
+- Authentification du personnel (e-mail ou téléphone), limitation des tentatives.
+- Organisations, établissements, membres.
+- Rôles système et personnalisés, permissions, deux portées.
+- Invitations.
+- Trait `BelongsToEstablishment`, middleware de contexte, Policies.
+- Journal d'audit.
+- `plans` + `establishment_features` (D6).
+- Interface `pro` : connexion, création d'établissement, équipe.
+
+**Livrable** : un propriétaire crée un établissement et invite son équipe.
+**Tests** : permissions par rôle ; cumul de rôles ; **isolation A/B sur chaque endpoint** (scénario 11) ; invitation expirée ou réutilisée.
+
+## Phase 2 — Espaces, tables et QR Codes
+
+**Contenu**
+- Zones, tables (types et statuts), sessions de table (ouverture, clôture, exclusivité).
+- Jetons QR : génération, hachage, rotation, révocation, test/production.
+- Téléchargement SVG/PNG, planche PDF avec le nom de l'établissement et le numéro de table, marquage « imprimé ».
+- Résolution publique `/q/{token}` et session client.
+
+**Livrable** : un QR Code ouvre le bon établissement et la bonne table.
+**Tests** : scénarios 1 (partie table), 2 (sessions indépendantes), 16 (nouvelle session après clôture), 17 (QR révoqué) ; jeton invalide ou forgé ; table hors service.
+
+## Phase 3 — Catalogue
+
+**Contenu**
+- Catégories et sous-catégories.
+- Produits (textes traduisibles, allergènes, tags, quantité maximale).
+- Images optimisées en WebP par tâche de file.
+- Groupes d'options (obligatoire, unique ou multiple, min/max) et options avec supplément.
+- Disponibilité : statut, plages horaires, zones.
+- Postes de préparation et routage.
+- Règles fiscales (D2), version du catalogue.
+- Action rapide « épuisé ».
+
+**Livrable** : un gérant publie et gère le menu.
+**Tests** : validation des options ; disponibilité horaire ; produit sans poste ; changement de prix → incrément de version + audit.
+
+## Phase 4 — Commandes
+
+**Contenu**
+- Catalogue public mis en cache et léger.
+- Interface client : menu, recherche, détail, options, panier persistant, confirmation avec clé d'idempotence, page de suivi.
+- `SubmitOrder` (§7.1 de l'architecture) : recalcul serveur, copies figées, numérotation, historique.
+- Machines à états des commandes et des lignes.
+- `sync_events` utilisé comme journal d'événements.
+
+**Livrable** : un client passe une commande complète depuis son téléphone.
+**Tests** : scénarios 1, 6 (produit devenu indisponible), 7 (double clic → une seule commande) ; prix modifié par le client → ignoré ; totaux, taxes, arrondis ; numérotation concurrente.
+
+## Phase 5 — Opérations temps réel
+
+**Contenu**
+- Reverb et canaux privés autorisés.
+- Tableau des commandes (acceptation, refus avec motif, mise en attente, priorité manuelle tracée).
+- KDS cuisine et bar : colonnes, chronomètre, traitement par ligne et par ticket, plein écran, filtres, sons, indicateur de connexion.
+- Tâche planifiée des retards.
+
+**Livrable** : le personnel reçoit et traite les commandes sans recharger la page.
+**Tests** : scénarios 3 (routage), 4 (partiellement prête), 13 (annulation avec motif et auteur), 18 (retard signalé) ; un employé non autorisé ne peut pas s'abonner au canal ; resynchronisation après coupure.
+
+## Phase 6 — Salle et livraison
+
+**Contenu**
+- Liste des commandes prêtes, avec la table mise en évidence.
+- Affectation, prise en charge, confirmation de livraison par ligne.
+- Signalement d'un article manquant ou d'une erreur.
+- Plan des tables avec statuts.
+- `service_requests` : appel serveur et addition (D5).
+- Notifications in-app.
+
+**Livrable** : le serveur livre la bonne commande à la bonne table.
+**Tests** : scénarios 5 (boissons puis plats), 12 (demande d'addition) ; « livrée » uniquement après confirmation ; table non libérée automatiquement.
+
+## Phase 7 — Finance
+
+**Contenu**
+- Additions dans les trois modes.
+- Paiements manuels (espèces, carte au terminal, Mobile Money hors ligne, autre) avec idempotence.
+- Paiements partiels, pourboire, annulation et remboursement avec motif.
+- Caisse : ouverture, mouvements, clôture, écart.
+- Définition écrite des indicateurs (E10) ; rapports de base distinguant commandes créées, livrées, clôturées et encaissées (§9.5).
+- Tableau de bord gérant avec des **données réelles** (§11.1).
+
+**Livrable** : le gérant suit les montants dus et encaissés.
+**Tests** : scénarios 14 (double paiement), 15 (clôture de caisse) ; trop-perçu refusé ; paiement jamais supprimé ; exactitude des rapports.
+
+## Phase 8 — PWA et robustesse réseau
+
+**Contenu**
+- Installation PWA (`client` et `pro`), pré-cache de la coquille, menu en cache, panier local.
+- Bandeau de connexion ; renvoi manuel avec la même clé d'idempotence ; reprise après reconnexion.
+- Tests de déconnexion Playwright (mode hors ligne simulé).
+- Documentation des limites hors ligne (§23.4).
+
+**Livrable** : mode dégradé clairement géré.
+**Tests** : scénario 8 (perte d'Internet → aucune fausse confirmation) ; scénario E2E principal complet (§21.3) en mobile et tablette.
+
+### Jalon MVP → pilote
+
+Vérifier les 11 critères du §21.4. Ensuite, réaliser un socle minimal de préproduction (sauvegardes testées, supervision, HTTPS, audit de sécurité de base) **avant** le pilote dans un établissement réel. Les corrections issues du terrain sont prioritaires sur la Phase 9.
+
+## Phase 9 — Chat, stocks et analytics (V1.1)
+
+Conversations liées aux commandes (lu/non lu, anti-spam, clôture), stocks et seuils, rapports avancés, exports protégés.
+Puis, à planifier : réservations, impression des tickets, notifications push (E9).
+
+## Phase 10 — Edge et synchronisation complète (V2)
+
+1. **Prototype réseau d'abord** (§12.3) : DNS local, certificat valide pour un nom local, comportement des téléphones sur le Wi-Fi du lieu, portail captif.
+2. Ensuite seulement :
+   - image en `APP_NODE_ROLE=edge` et enregistrement du nœud ;
+   - synchronisation bidirectionnelle des `sync_events` avec accusés de réception ;
+   - journal des conflits et revue manuelle des conflits financiers ;
+   - sauvegardes locales et procédure de récupération.
+
+**Tests** : scénarios 9 (Edge opérationnel pendant la coupure) et 10 (retour d'Internet sans duplication).
+
+## Phase 11 — Préproduction et lancement
+
+Tests de charge, audit de sécurité, sauvegardes et restauration testées, supervision et alertes, documentation complète (§23.4 : 14 documents), formation, pilote élargi.
+
+---
+
+## Traçabilité des scénarios métier (§20)
+
+| Scénario | Phase | Scénario | Phase |
+|---|---|---|---|
+| 1 Table 08 enregistrée | 2, 4 | 10 Synchronisation sans doublon | 10 |
+| 2 Deux clients, même QR | 2, 4 | 11 Accès à un autre établissement refusé | 1 |
+| 3 Plat + cocktail routés | 5 | 12 Demande d'addition | 6 |
+| 4 Bar prêt avant la cuisine | 5 | 13 Annulation après acceptation | 5 |
+| 5 Boissons puis plats | 6 | 14 Paiement envoyé deux fois | 7 |
+| 6 Produit devenu indisponible | 4 | 15 Clôture de caisse | 7 |
+| 7 Double clic sur « Commander » | 4 | 16 Table fermée → nouvelle session | 2 |
+| 8 Perte d'Internet | 8 | 17 QR révoqué | 2 |
+| 9 Edge opérationnel | 10 | 18 Commande sans réponse signalée | 5 |
+
+Chaque scénario devient au moins un test automatisé portant son numéro (ex. `it('scénario 7 : double clic → une seule commande')`).
+
+## Critères de livraison MVP (§21.4) → phase de preuve
+
+| Critère | Prouvé en |
+|---|---|
+| Parcours QR → commande → préparation → livraison de bout en bout | 6 (E2E complet en 8) |
+| Table détectée automatiquement | 2, 4 |
+| Aucune commande dupliquée | 4 |
+| Les postes reçoivent les bons articles | 5 |
+| Permissions appliquées côté serveur | 1, puis chaque phase |
+| Totaux recalculés côté serveur | 4 |
+| Commandes historisées | 4 |
+| Tableaux de bord sur données réelles | 7 |
+| Erreurs réseau gérées honnêtement | 8 |
+| Tests critiques au vert | Chaque phase (CI) |
+| Installation et configuration documentées | 0, mis à jour à chaque phase |

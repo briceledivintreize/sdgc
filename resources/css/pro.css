@@ -1,0 +1,9 @@
+@import 'tailwindcss' source(none);
+
+@source '../js/pro';
+@source '../js/shared';
+@source '../views/pro.blade.php';
+
+@theme {
+    --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}

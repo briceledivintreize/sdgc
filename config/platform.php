@@ -1,0 +1,39 @@
+<?php
+
+declare(strict_types=1);
+
+/*
+|--------------------------------------------------------------------------
+| Paramètres propres à la plateforme
+|--------------------------------------------------------------------------
+| Voir docs/04-variables-et-services.md. Les paramètres métier de chaque
+| établissement (§19) ne sont PAS ici : ils vivent en base, par établissement.
+*/
+
+return [
+
+    // cloud | edge — même image applicative, rôle différent (docs/01-architecture.md §1.2)
+    'node' => [
+        'role' => env('APP_NODE_ROLE', 'cloud'),
+        'id' => env('APP_NODE_ID'),
+    ],
+
+    // Préfixe encodé dans les QR imprimés : doit rester stable dans le temps.
+    'qr_public_base_url' => env('QR_PUBLIC_BASE_URL', rtrim((string) env('APP_URL', 'http://localhost'), '/').'/q'),
+
+    'customer_session_ttl_minutes' => (int) env('CUSTOMER_SESSION_TTL_MINUTES', 360),
+
+    'idempotency_key_ttl_hours' => (int) env('IDEMPOTENCY_KEY_TTL_HOURS', 48),
+
+    'rate_limits' => [
+        'api_per_minute' => (int) env('RATE_LIMIT_API_PER_MINUTE', 120),
+        'public_orders_per_minute' => (int) env('RATE_LIMIT_PUBLIC_ORDERS_PER_MINUTE', 10),
+        'public_requests_per_minute' => (int) env('RATE_LIMIT_PUBLIC_REQUESTS_PER_MINUTE', 5),
+    ],
+
+    'defaults' => [
+        'currency' => env('DEFAULT_CURRENCY', 'XAF'),
+        'establishment_timezone' => env('DEFAULT_ESTABLISHMENT_TIMEZONE', 'Africa/Douala'),
+    ],
+
+];

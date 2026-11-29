@@ -1,0 +1,98 @@
+# SGDC — Plateforme de commande QR et de gestion des établissements
+
+SaaS multi-établissements. Le client scanne le QR Code de sa table, commande depuis son téléphone et suit sa commande. Le personnel reçoit les commandes sur le bon poste, prépare, livre et encaisse. Le gérant pilote.
+
+- **Référence fonctionnelle et technique** : [`cahier_conception_plateforme_commande_qr_gestion_etablissements.md`](cahier_conception_plateforme_commande_qr_gestion_etablissements.md). En cas de doute, le cahier fait foi.
+- **Cadrage (Phase 0)** : [`docs/`](docs/README.md) — audit, architecture, blocages et décisions, plan par phases, variables et services.
+
+## État d'avancement
+
+| Phase | Statut |
+|---|---|
+| 0 — Audit et fondations | Socle technique en place. CI GitHub Actions écrite, pas encore exécutée ; image Docker non construite en local |
+| 1 — Identité et multi-tenancy | À venir |
+
+Aucune fonctionnalité métier n'existe encore. Les écrans indiquent explicitement ce qui n'est pas disponible (cahier §0.1 r.8).
+
+## Stack
+
+Laravel 13 (PHP 8.4) · PostgreSQL 18 · Vue 3.5 + TypeScript · Tailwind CSS 4 · Vite 8 · Pest 5 · Vitest · Playwright · Docker (production).
+
+## Installation (poste Windows, option A « native »)
+
+Prérequis :
+- PHP 8.4 avec `pdo_pgsql`, `pgsql`, `intl`, `gd`, `zip`, `bcmath` ;
+- Composer 2 ;
+- Node.js 24 ;
+- PostgreSQL 18.
+
+```powershell
+composer install
+npm ci
+Copy-Item .env.example .env
+php artisan key:generate
+```
+
+Dans `.env`, renseigner :
+- `DB_PASSWORD` ;
+- `APP_NODE_ID`, avec un UUID qu'on peut générer par `php -r "require 'vendor/autoload.php'; echo Illuminate\Support\Str::uuid7();"`.
+
+Créer ensuite les bases `sgdc` (développement) et `sgdc_testing` (tests), avec pour propriétaire le rôle `sgdc`, puis :
+
+```powershell
+php artisan migrate
+```
+
+### Lancer l'application
+
+```powershell
+php artisan dev
+```
+
+Cette commande lance le serveur PHP, les files et Vite. Ou, séparément :
+
+```powershell
+php artisan serve
+```
+
+```powershell
+npm run dev
+```
+
+| URL | Application |
+|---|---|
+| http://localhost:8000/pro | Espace professionnel (personnel et gestion) |
+| http://localhost:8000/q/{jeton} | Accès client par QR Code (résolution du jeton : Phase 2) |
+| http://localhost:8000/api/v1/system/status | État de l'API |
+| http://localhost:8000/up | Sonde de santé |
+
+## Qualité et tests
+
+| Commande | Rôle |
+|---|---|
+| `vendor/bin/pest` | Tests PHP : unitaires, architecture, intégration sur PostgreSQL |
+| `composer lint` / `composer format` | Style PHP (Pint) |
+| `composer analyse` | Analyse statique (Larastan, niveau 8) |
+| `npm test` | Tests frontend (Vitest) |
+| `npm run lint` · `npm run format:check` · `npm run typecheck` | ESLint, Prettier, vue-tsc |
+| `npm run build` · `npm run test:e2e` | Build, puis tests de bout en bout (Playwright, mobile + tablette) |
+
+Avant les tests de bout en bout, installer Chromium une fois : `npx playwright install chromium`.
+
+## Production (Docker)
+
+Voir [`compose.yaml`](compose.yaml) et [`Dockerfile`](Dockerfile). Une image applicative unique sert à `app`, `queue` et `scheduler`, avec Caddy en reverse proxy HTTPS. Les migrations se lancent toujours par une commande explicite :
+
+```powershell
+docker compose run --rm app php artisan migrate --force
+```
+
+## Structure
+
+```
+app/Modules/      modules métier (créés phase par phase, voir app/Modules/README.md)
+app/Support/      code partagé sans logique métier (Money, erreurs RFC 9457)
+resources/js/     client/ (bundle client) · pro/ (bundle personnel) · shared/
+tests/            Unit · Architecture · Feature · e2e
+docs/             cadrage et documentation
+```

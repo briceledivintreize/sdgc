@@ -1,0 +1,45 @@
+{
+    "$schema": "https://www.schemastore.org/package.json",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "build": "vue-tsc --noEmit && vite build",
+        "dev": "vite",
+        "typecheck": "vue-tsc --noEmit",
+        "lint": "eslint .",
+        "format": "prettier --write resources/js tests/e2e *.ts",
+        "format:check": "prettier --check resources/js tests/e2e *.ts",
+        "test": "vitest run",
+        "test:e2e": "playwright test"
+    },
+    "devDependencies": {
+        "@playwright/test": "^1.65.1",
+        "@tailwindcss/vite": "^4.0.0",
+        "@types/node": "^26.6.11",
+        "@vitejs/plugin-vue": "^6.0.11",
+        "@vue/test-utils": "^2.6.0",
+        "concurrently": "^10.0.3",
+        "eslint": "^10.16.0",
+        "eslint-plugin-vue": "^10.12.1",
+        "jsdom": "^31.0.1",
+        "laravel-vite-plugin": "^3.1",
+        "prettier": "^3.10.1",
+        "tailwindcss": "^4.0.0",
+        "typescript": "~6.0",
+        "typescript-eslint": "^8.74.0",
+        "vite": "^8.0.0",
+        "vitest": "^5.1.2",
+        "vue-eslint-parser": "^10.4.2",
+        "vue-tsc": "^3.3.14"
+    },
+    "optionalDependencies": {
+        "@laravel/multiplex": "^0.4.1"
+    },
+    "name": "sgdc-plateforme-commande-qr",
+    "dependencies": {
+        "pinia": "^4.1.0",
+        "vue": "^3.5.46",
+        "vue-i18n": "^11.4.24",
+        "vue-router": "^5.5.3"
+    }
+}
