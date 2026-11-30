@@ -223,6 +223,12 @@ const lateStyles = { warning: 'ring-2 ring-amber-500', alert: 'ring-2 ring-red-6
                     <p v-if="o.customer_note || o.has_item_notes" class="text-sm font-medium text-amber-900">
                         ✎ {{ o.customer_note ?? t('pro.board.notes') }}
                     </p>
+                    <p v-if="o.assignment?.name" class="text-xs text-stone-600" data-testid="board-assignment">
+                        {{ t('pro.service.assignedTo', { name: o.assignment.name }) }}
+                    </p>
+                    <p v-if="o.open_issues" class="text-xs font-semibold text-red-800" data-testid="board-issue">
+                        ⚠ {{ t('pro.service.report') }} ({{ o.open_issues }})
+                    </p>
                     <p v-if="o.stations.length" class="text-xs text-stone-500" data-testid="board-stations">
                         {{ o.stations.join(' · ') }}
                     </p>

@@ -47,6 +47,11 @@ enum Permission: string
     case KdsOperate = 'kds.operate';
     case KdsAllStations = 'kds.all_stations';
 
+    // Phase 6 — salle et livraison (docs/10-salle-livraison.md §2)
+    case DeliveryAssign = 'delivery.assign';
+    case DeliveryConfirm = 'delivery.confirm';
+    case ServiceRequestsHandle = 'service_requests.handle';
+
     public function scope(): PermissionScope
     {
         return match ($this) {

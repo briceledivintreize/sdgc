@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Modules\Ordering\Providers;
 
 use App\Modules\Ordering\Console\FlagLateOrdersCommand;
+use App\Modules\Ordering\Contracts\TableOrders;
+use App\Modules\Ordering\Services\EloquentTableOrders;
 use App\Modules\QrAccess\Contracts\CustomerSessions;
 use App\Modules\QrAccess\Data\CustomerSessionData;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -14,6 +16,11 @@ use Illuminate\Support\ServiceProvider;
 
 final class OrderingServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        $this->app->bind(TableOrders::class, EloquentTableOrders::class);
+    }
+
     public function boot(): void
     {
         if ($this->app->runningInConsole()) {

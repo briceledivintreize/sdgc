@@ -18,7 +18,7 @@ it('autorise exactement les transitions de R80, complétées en Phase 5 (R88, R8
         'accepted' => ['in_preparation', 'partially_ready', 'ready', 'on_hold', 'cancelled'],
         'in_preparation' => ['partially_ready', 'ready', 'on_hold', 'cancelled'],
         'partially_ready' => ['ready', 'partially_delivered', 'cancelled'],
-        'ready' => ['out_for_delivery', 'cancelled'],
+        'ready' => ['out_for_delivery', 'partially_delivered', 'delivered', 'cancelled'],
         'out_for_delivery' => ['partially_delivered', 'delivered'],
         'partially_delivered' => ['delivered'],
         'on_hold' => ['accepted', 'in_preparation', 'cancelled'],

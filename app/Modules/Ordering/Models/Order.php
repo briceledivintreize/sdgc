@@ -9,6 +9,7 @@ use App\Support\Tenancy\BelongsToEstablishment;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
 
@@ -46,6 +47,7 @@ use Illuminate\Support\Facades\Crypt;
  * @property Carbon $submitted_at
  * @property Carbon|null $accepted_at
  * @property Carbon|null $ready_at
+ * @property Carbon|null $delivered_at
  * @property Carbon|null $cancelled_at
  * @property Carbon|null $late_warned_at
  * @property Carbon|null $late_alerted_at
@@ -97,6 +99,28 @@ final class Order extends Model
     public function history(): HasMany
     {
         return $this->hasMany(OrderStatusHistory::class)->orderBy('created_at');
+    }
+
+    /**
+     * Affectation de livraison en cours (R111), au plus une.
+     *
+     * @return HasOne<DeliveryAssignment, $this>
+     */
+    public function activeAssignment(): HasOne
+    {
+        return $this->hasOne(DeliveryAssignment::class)->whereIn('status', DeliveryAssignment::ACTIVE);
+    }
+
+    /** @return HasMany<DeliveryAssignment, $this> */
+    public function assignments(): HasMany
+    {
+        return $this->hasMany(DeliveryAssignment::class)->orderBy('assigned_at');
+    }
+
+    /** @return HasMany<OrderIssue, $this> */
+    public function issues(): HasMany
+    {
+        return $this->hasMany(OrderIssue::class)->orderBy('created_at');
     }
 
     /** @return HasMany<PreparationTicket, $this> */

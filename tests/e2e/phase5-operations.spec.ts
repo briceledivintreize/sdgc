@@ -1,5 +1,5 @@
-import { devices, expect, test, type BrowserContext, type Page } from '@playwright/test';
-import { createEstablishment, PRO_CHUNK, registerOwner, uniqueEmail } from './helpers';
+import { devices, expect, test } from '@playwright/test';
+import { customerOrders, openStation, PRO_CHUNK, registerOwner, setUpTwoStations, uniqueEmail } from './helpers';
 
 /*
  * Livrable de la Phase 5 (cahier §22) : « le personnel reçoit et traite les
@@ -17,90 +17,12 @@ test.beforeEach(({}, testInfo) => {
     );
 });
 
-/** Salle, QR, postes Cuisine et Bar, un plat et un cocktail publiés, commandes ouvertes. */
-async function setUpEstablishment(page: Page, name: string): Promise<{ qrPath: string; establishmentId: string }> {
-    const establishmentId = await createEstablishment(page, name);
-
-    await page.getByRole('link', { name: 'Salle' }).click();
-    await page.getByLabel('Nom de la zone').fill('Terrasse');
-    await page.getByRole('button', { name: 'Ajouter la zone' }).click();
-    const area = page.getByTestId('area-Terrasse');
-    await area.getByLabel('Nom ou numéro').fill('08');
-    await area.getByRole('button', { name: 'Ajouter', exact: true }).click();
-    const table = page.getByTestId('table-08');
-    await table.getByRole('button', { name: 'Générer le QR Code' }).click();
-    const qrUrl = (await table.getByTestId('qr-test-link').getAttribute('href'))!;
-
-    await page.getByRole('link', { name: 'Menu', exact: true }).click();
-    await page.getByRole('link', { name: 'Postes et taxes' }).click();
-    for (const [station, type] of [
-        ['Cuisine', 'kitchen'],
-        ['Bar', 'bar'],
-    ] as const) {
-        await page.getByLabel('Nom du poste').fill(station);
-        await page.getByLabel('Type', { exact: true }).selectOption(type);
-        await page.getByRole('button', { name: 'Ajouter le poste' }).click();
-        await expect(page.getByTestId('stations')).toContainText(station);
-    }
-    await page.getByRole('link', { name: '← Menu' }).click();
-    await page.getByLabel('Nouvelle catégorie').fill('Carte');
-    await page.getByRole('button', { name: 'Ajouter', exact: true }).click();
-
-    for (const [productName, price, station] of [
-        ['Poulet DG', '6500', 'Cuisine'],
-        ['Mojito', '3000', 'Bar'],
-    ] as const) {
-        await page.getByRole('link', { name: 'Nouveau produit' }).click();
-        await page.getByLabel('Nom (français)').fill(productName);
-        await page.getByLabel('Prix (XAF)').fill(price);
-        await page.getByLabel('Poste de préparation').selectOption({ label: station });
-        await page.getByRole('button', { name: 'Enregistrer le produit' }).click();
-        await expect(page.getByTestId('product-saved')).toBeVisible();
-        await page.getByRole('link', { name: 'Retour' }).click();
-        const card = page.getByTestId(`product-${productName}`);
-        await card.getByRole('button', { name: 'Publier' }).click();
-        await expect(card.getByTestId('product-status')).toHaveText('En vente');
-    }
-
-    await page.getByRole('link', { name: 'Vue d’ensemble' }).click();
-    await page.getByTestId('open-orders').click();
-    await expect(page.getByTestId('order-acceptance')).toContainText('Ouvertes');
-
-    return { qrPath: new URL(qrUrl).pathname, establishmentId };
-}
-
-/** Le client commande un plat et deux cocktails depuis son téléphone ; renvoie la page de suivi. */
-async function customerOrders(context: BrowserContext, qrPath: string): Promise<Page> {
-    const phone = await context.newPage();
-    await phone.goto(qrPath);
-    await phone.getByTestId('see-menu').click();
-    await phone.getByTestId('menu-product').filter({ hasText: 'Poulet DG' }).click();
-    await phone.getByTestId('add-to-cart').click();
-    await phone.getByTestId('menu-product').filter({ hasText: 'Mojito' }).click();
-    await phone.getByTestId('product-sheet').getByRole('button', { name: 'Ajouter un' }).click();
-    await phone.getByTestId('add-to-cart').click();
-    await phone.getByTestId('view-cart').click();
-    await phone.getByTestId('confirm-order').click();
-    await expect(phone.getByTestId('order-number')).toHaveText('001');
-    // Suivi en direct (R107) : la page s'abonne au canal de sa commande.
-    await expect(phone.getByTestId('live-status')).toHaveAttribute('data-state', 'live');
-    return phone;
-}
-
-/** Écran d'un poste, ouvert depuis la liste des postes. */
-async function openStation(page: Page, establishmentId: string, station: string): Promise<void> {
-    await page.goto(`/pro/etablissements/${establishmentId}/postes`);
-    await page.getByTestId(`station-${station}`).getByTestId('open-station').click();
-    await expect(page.getByTestId('kds-station')).toHaveText(station);
-    await expect(page.getByTestId('live-status')).toHaveAttribute('data-state', 'live');
-}
-
 test('le personnel reçoit et traite les commandes sans recharger la page (scénarios 3 et 4)', async ({
     page,
     browser,
 }, testInfo) => {
     await registerOwner(page, uniqueEmail('kds', testInfo), 'Awa Gérante');
-    const { qrPath, establishmentId } = await setUpEstablishment(page, `Le Baobab ${testInfo.project.name}`);
+    const { qrPath, establishmentId } = await setUpTwoStations(page, `Le Baobab ${testInfo.project.name}`);
 
     // Le tableau est ouvert AVANT la commande ; un repère prouve qu'il ne sera jamais rechargé.
     await page.getByRole('link', { name: 'Commandes', exact: true }).click();
@@ -167,7 +89,7 @@ test('annulation avec motif (scénario 13) et resynchronisation d’un poste apr
     browser,
 }, testInfo) => {
     await registerOwner(page, uniqueEmail('annulation', testInfo), 'Awa Gérante');
-    const { qrPath, establishmentId } = await setUpEstablishment(page, `Chez Awa ${testInfo.project.name}`);
+    const { qrPath, establishmentId } = await setUpTwoStations(page, `Chez Awa ${testInfo.project.name}`);
     await page.getByRole('link', { name: 'Commandes', exact: true }).click();
 
     const customer = await browser.newContext({ ...testInfo.project.use, ...devices['Pixel 7'] });

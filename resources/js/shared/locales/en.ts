@@ -73,6 +73,16 @@ const en: typeof fr = {
             delivered: 'Served',
             closed: 'Completed',
         },
+        service: {
+            callWaiter: 'Call a waiter',
+            askBill: 'Ask for the bill',
+            sent: { call_waiter: 'A waiter has been notified.', bill: 'Your bill request has been sent.' },
+            acknowledged: { call_waiter: 'A waiter is on the way.', bill: 'The staff is preparing your bill.' },
+            billHint: 'Payment is made to the staff.',
+            note: 'Details (optional)',
+            send: 'Send',
+            cancel: 'Cancel',
+        },
         itemStatus: {
             pending: 'Waiting',
             in_preparation: 'Being prepared',

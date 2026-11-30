@@ -44,6 +44,16 @@ final readonly class EloquentStationAccess implements StationAccess
         return $ids === null || in_array($stationId, $ids, true);
     }
 
+    public function assignedUserIds(string $establishmentId, string $stationId): array
+    {
+        return $this->tenant->withoutScope(fn (): array => array_values(StationAssignment::query()
+            ->where('establishment_id', $establishmentId)
+            ->where('preparation_station_id', $stationId)
+            ->pluck('user_id')
+            ->map(fn (mixed $id): string => (string) $id)
+            ->all()));
+    }
+
     public function canOperate(string $userId, string $establishmentId, string $stationId): bool
     {
         return $this->canView($userId, $establishmentId, $stationId)

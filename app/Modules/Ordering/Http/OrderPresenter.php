@@ -6,6 +6,7 @@ namespace App\Modules\Ordering\Http;
 
 use App\Modules\FloorManagement\Data\TableData;
 use App\Modules\Ordering\Models\Order;
+use App\Modules\Ordering\Models\OrderIssue;
 use App\Modules\Ordering\Models\OrderItem;
 use App\Modules\Ordering\Models\OrderStatusHistory;
 use App\Modules\Ordering\Models\PreparationTicket;
@@ -46,9 +47,10 @@ final class OrderPresenter
 
     /**
      * @param  array<string, string>  $stationNames  poste => nom, pour les commandes pas encore acceptées
+     * @param  array<string, string>  $userNames  membre => nom (serveur affecté, auteurs)
      * @return array<string, mixed>
      */
-    public static function forStaffList(Order $order, ?TableData $table, array $stationNames = []): array
+    public static function forStaffList(Order $order, ?TableData $table, array $stationNames = [], array $userNames = []): array
     {
         return [
             'id' => $order->id,
@@ -72,6 +74,9 @@ final class OrderPresenter
                 'station_name' => $t->station_name_snapshot,
                 'status' => $t->status->value,
             ])->values()->all(),
+            // §7.3 : serveur assigné si disponible (R111).
+            'assignment' => self::assignment($order, $userNames),
+            'open_issues' => $order->relationLoaded('issues') ? $order->issues->where('status', 'open')->count() : 0,
             'is_test' => $order->is_test,
             'submitted_at' => $order->submitted_at->toIso8601String(),
             'accepted_at' => $order->accepted_at?->toIso8601String(),
@@ -87,7 +92,8 @@ final class OrderPresenter
     public static function forStaff(Order $order, ?TableData $table, array $actorNames = [], array $stationNames = []): array
     {
         return [
-            ...self::forStaffList($order, $table, $stationNames),
+            ...self::forStaffList($order, $table, $stationNames, $actorNames),
+            'issues' => self::issues($order, $actorNames, false),
             'table_session_id' => $order->table_session_id,
             'items' => $order->items->map(fn (OrderItem $item): array => [
                 'id' => $item->id,
@@ -151,7 +157,126 @@ final class OrderPresenter
                 'note' => $item->note,
                 'status' => $item->status->value,
             ])->values()->all(),
+            'issues' => array_values(array_filter(
+                self::issues($order, [], true),
+                fn (array $i): bool => $i['item_id'] === null || $order->items->firstWhere('id', $i['item_id'])?->preparation_ticket_id === $ticket->id,
+            )),
         ];
+    }
+
+    /**
+     * Commande vue par la salle (écran Service, R109) : lignes prêtes à servir, lignes
+     * encore en préparation, serveur affecté, signalements ouverts.
+     *
+     * @param  array<string, string>  $userNames
+     * @return array<string, mixed>
+     */
+    public static function forService(Order $order, ?TableData $table, array $userNames = []): array
+    {
+        $line = fn (OrderItem $item): array => [
+            'id' => $item->id,
+            'name' => $item->product_name_snapshot,
+            'quantity' => $item->quantity,
+            'options' => array_map(fn (array $o): array => ['group' => $o['group'], 'name' => $o['name']], $item->options_snapshot),
+            'note' => $item->note,
+            'status' => $item->status->value,
+            'station_name' => $order->tickets->firstWhere('id', $item->preparation_ticket_id)?->station_name_snapshot,
+            'ready_at' => $item->ready_at?->toIso8601String(),
+            'delivered_at' => $item->delivered_at?->toIso8601String(),
+        ];
+        $ready = $order->items->filter(fn (OrderItem $i): bool => $i->status === OrderItemStatus::Ready);
+        $readySince = $ready->map(fn (OrderItem $i): ?string => $i->ready_at?->toIso8601String())->filter()->sort()->first();
+
+        return [
+            'id' => $order->id,
+            'number' => $order->displayNumber(),
+            'status' => $order->status->value,
+            'priority' => $order->priority === Order::PRIORITY_URGENT ? 'urgent' : 'normal',
+            'version' => $order->version,
+            'table' => $table === null ? null : ['id' => $table->id, 'name' => $table->displayName, 'area' => $table->areaName, 'area_id' => $table->areaId],
+            'customer_name' => $order->customer_name,
+            'customer_note' => $order->customer_note,
+            'is_test' => $order->is_test,
+            'submitted_at' => $order->submitted_at->toIso8601String(),
+            'ready_since' => $readySince,
+            'delivered_at' => $order->delivered_at?->toIso8601String(),
+            'ready_items' => array_values($ready->map($line)->all()),
+            'other_items' => array_values($order->items->filter(fn (OrderItem $i): bool => $i->status !== OrderItemStatus::Ready)->map($line)->all()),
+            'assignment' => self::assignment($order, $userNames),
+            'issues' => self::issues($order, $userNames, true),
+        ];
+    }
+
+    /**
+     * @param  array<string, string>  $names
+     * @return array{user_id: string|null, name: string|null, status: string, picked_up_at: string|null}|null
+     */
+    private static function assignment(Order $order, array $names): ?array
+    {
+        if (! $order->relationLoaded('activeAssignment') || $order->activeAssignment === null) {
+            return null;
+        }
+
+        $a = $order->activeAssignment;
+
+        return [
+            'user_id' => $a->assigned_user_id,
+            'name' => $a->assigned_user_id === null ? null : ($names[$a->assigned_user_id] ?? null),
+            'status' => $a->status,
+            'picked_up_at' => $a->picked_up_at?->toIso8601String(),
+        ];
+    }
+
+    /**
+     * @param  array<string, string>  $names
+     * @return list<array<string, mixed>>
+     */
+    private static function issues(Order $order, array $names, bool $openOnly): array
+    {
+        if (! $order->relationLoaded('issues')) {
+            return [];
+        }
+
+        return array_values($order->issues
+            ->filter(fn (OrderIssue $i): bool => ! $openOnly || $i->status === 'open')
+            ->map(fn (OrderIssue $i): array => [
+                'id' => $i->id,
+                'kind' => $i->kind,
+                'note' => $i->note,
+                'status' => $i->status,
+                'item_id' => $i->order_item_id,
+                'item_name' => $i->order_item_id === null ? null : $order->items->firstWhere('id', $i->order_item_id)?->product_name_snapshot,
+                'reported_by' => $i->reported_by === null ? null : ($names[$i->reported_by] ?? null),
+                'resolved_by' => $i->resolved_by === null ? null : ($names[$i->resolved_by] ?? null),
+                'resolution_note' => $i->resolution_note,
+                'created_at' => $i->created_at->toIso8601String(),
+                'resolved_at' => $i->resolved_at?->toIso8601String(),
+            ])->all());
+    }
+
+    /**
+     * Membres à nommer pour une liste de commandes : serveurs affectés, auteurs de signalements.
+     *
+     * @param  iterable<Order>  $orders
+     * @return list<string>
+     */
+    public static function userIdsOf(iterable $orders): array
+    {
+        $ids = [];
+
+        foreach ($orders as $order) {
+            if ($order->relationLoaded('activeAssignment') && $order->activeAssignment?->assigned_user_id !== null) {
+                $ids[] = $order->activeAssignment->assigned_user_id;
+            }
+
+            if ($order->relationLoaded('issues')) {
+                foreach ($order->issues as $issue) {
+                    array_push($ids, ...array_filter([$issue->reported_by, $issue->resolved_by], 'is_string'));
+                }
+            }
+        }
+
+        return array_values(array_unique($ids));
     }
 
     /** @return array<string, mixed> */

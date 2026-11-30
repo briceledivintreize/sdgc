@@ -113,15 +113,15 @@
 
 ## Phase 6 — Salle et livraison
 
-**Contenu**
-- Liste des commandes prêtes, avec la table mise en évidence.
-- Affectation, prise en charge, confirmation de livraison par ligne.
-- Signalement d'un article manquant ou d'une erreur.
-- Plan des tables avec statuts.
-- `service_requests` : appel serveur et addition (D5).
-- Notifications in-app.
+**Contenu** — *réalisé le 30/11/2026, règles R109 à R127 dans [10-salle-livraison.md](10-salle-livraison.md)*
+- [x] Liste des commandes prêtes, avec la table mise en évidence (écran Service).
+- [x] Affectation, prise en charge, confirmation de livraison par ligne.
+- [x] Signalement d'un article manquant ou d'une erreur, et sa résolution.
+- [x] Plan des tables avec statuts, en direct.
+- [x] `service_requests` : appel serveur et addition (D5).
+- [x] Notifications in-app (cloche, canal personnel).
 
-**Livrable** : le serveur livre la bonne commande à la bonne table.
+**Livrable** : le serveur livre la bonne commande à la bonne table. **Atteint**, vérifié par `tests/e2e/phase6-service.spec.ts` avec un vrai serveur Reverb.
 **Tests** : scénarios 5 (boissons puis plats), 12 (demande d'addition) ; « livrée » uniquement après confirmation ; table non libérée automatiquement.
 
 ## Phase 7 — Finance

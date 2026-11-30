@@ -12,6 +12,8 @@ use App\Modules\Establishments\Http\Controllers\EstablishmentController;
 use App\Modules\Establishments\Http\Controllers\EstablishmentSettingsController;
 use App\Modules\Establishments\Http\Controllers\OrderAcceptanceController;
 use App\Modules\FloorManagement\Http\Controllers\AreaController;
+use App\Modules\FloorManagement\Http\Controllers\FloorServiceController;
+use App\Modules\FloorManagement\Http\Controllers\PublicServiceRequestController;
 use App\Modules\FloorManagement\Http\Controllers\TableController;
 use App\Modules\FloorManagement\Http\Controllers\TableSessionController;
 use App\Modules\IdentityAccess\Http\Controllers\AuthController;
@@ -20,9 +22,11 @@ use App\Modules\IdentityAccess\Http\Controllers\PublicInvitationController;
 use App\Modules\IdentityAccess\Http\Controllers\RoleController;
 use App\Modules\IdentityAccess\Http\Controllers\TeamController;
 use App\Modules\KitchenBar\Http\Controllers\StationAccessController;
+use App\Modules\Messaging\Http\Controllers\NotificationController;
 use App\Modules\Ordering\Http\Controllers\OrderActionController;
 use App\Modules\Ordering\Http\Controllers\OrderController;
 use App\Modules\Ordering\Http\Controllers\PublicOrderController;
+use App\Modules\Ordering\Http\Controllers\ServiceController;
 use App\Modules\Ordering\Http\Controllers\StationTicketController;
 use App\Modules\PricingTaxes\Http\Controllers\TaxRuleController;
 use App\Modules\QrAccess\Http\Controllers\PublicQrController;
@@ -73,6 +77,12 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
             Route::post('orders', [PublicOrderController::class, 'store'])
                 ->middleware('throttle:public-orders')->name('orders.store');
             Route::get('my-orders', [PublicOrderController::class, 'mine'])->name('orders.mine');
+
+            // Demandes du client (Phase 6, D5) et canal temps réel de sa session.
+            Route::get('service-requests', [PublicServiceRequestController::class, 'index'])->name('service-requests.index');
+            Route::post('service-requests', [PublicServiceRequestController::class, 'store'])
+                ->middleware('throttle:service-requests')->name('service-requests.store');
+            Route::post('realtime-auth', [PublicServiceRequestController::class, 'realtimeAuth'])->name('realtime-auth');
         });
 
         // Suivi par jeton secret : utilisable même après expiration de la session client.
@@ -185,6 +195,23 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::post('kds/tickets/{ticket}/start', [StationTicketController::class, 'start'])->name('kds.tickets.start');
                 Route::post('kds/tickets/{ticket}/ready', [StationTicketController::class, 'ready'])->name('kds.tickets.ready');
                 Route::post('kds/tickets/{ticket}/items/{item}/ready', [StationTicketController::class, 'readyItem'])->name('kds.tickets.items.ready');
+
+                // --- Salle et livraison (Phase 6) ---
+                Route::get('service/orders', [ServiceController::class, 'index'])->name('service.orders');
+                Route::post('orders/{order}/assign', [ServiceController::class, 'assign'])->name('orders.assign');
+                Route::post('orders/{order}/pick-up', [ServiceController::class, 'pickUp'])->name('orders.pick-up');
+                Route::post('orders/{order}/deliver', [ServiceController::class, 'deliver'])->name('orders.deliver');
+                Route::post('orders/{order}/issues', [ServiceController::class, 'reportIssue'])->name('orders.issues.store');
+                Route::post('order-issues/{issue}/resolve', [ServiceController::class, 'resolveIssue'])->name('order-issues.resolve');
+
+                Route::get('floor/overview', [FloorServiceController::class, 'overview'])->name('floor.overview');
+                Route::get('service-requests', [FloorServiceController::class, 'requests'])->name('service-requests.index');
+                Route::post('service-requests/{serviceRequest}/acknowledge', [FloorServiceController::class, 'acknowledge'])->name('service-requests.acknowledge');
+                Route::post('service-requests/{serviceRequest}/resolve', [FloorServiceController::class, 'resolve'])->name('service-requests.resolve');
+
+                Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+                Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+                Route::post('notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
             });
     });
 });

@@ -25,4 +25,11 @@ interface StationAccess
 
     /** Consulter le poste ET y agir (kds.operate). */
     public function canOperate(string $userId, string $establishmentId, string $stationId): bool;
+
+    /**
+     * Personnel attribué à un poste (notifications ciblées, R124).
+     *
+     * @return list<string>
+     */
+    public function assignedUserIds(string $establishmentId, string $stationId): array;
 }

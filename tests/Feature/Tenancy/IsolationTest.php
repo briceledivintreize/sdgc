@@ -95,6 +95,20 @@ function establishmentRoutes(): array
         ['POST', "/kds/tickets/{$uuid}/start"],
         ['POST', "/kds/tickets/{$uuid}/ready"],
         ['POST', "/kds/tickets/{$uuid}/items/{$uuid}/ready"],
+        // Phase 6 — salle et livraison, demandes des clients, notifications
+        ['GET', '/service/orders'],
+        ['POST', "/orders/{$uuid}/assign"],
+        ['POST', "/orders/{$uuid}/pick-up"],
+        ['POST', "/orders/{$uuid}/deliver"],
+        ['POST', "/orders/{$uuid}/issues"],
+        ['POST', "/order-issues/{$uuid}/resolve"],
+        ['GET', '/floor/overview'],
+        ['GET', '/service-requests'],
+        ['POST', "/service-requests/{$uuid}/acknowledge"],
+        ['POST', "/service-requests/{$uuid}/resolve"],
+        ['GET', '/notifications'],
+        ['POST', '/notifications/read-all'],
+        ['POST', "/notifications/{$uuid}/read"],
     ];
 }
 

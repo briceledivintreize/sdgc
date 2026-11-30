@@ -121,6 +121,13 @@ final readonly class EloquentTableDirectory implements TableDirectory, TableSess
         return $session->id;
     }
 
+    public function responsibleUserId(string $tableSessionId): ?string
+    {
+        $id = TableSession::query()->whereKey($tableSessionId)->value('responsible_user_id');
+
+        return is_string($id) ? $id : null;
+    }
+
     private function toData(ServiceTable $table): TableData
     {
         $areaName = $this->context->withoutScope(fn () => Area::query()->whereKey($table->area_id)->value('name'));

@@ -33,7 +33,8 @@ enum OrderStatus: string
             self::InPreparation => [self::PartiallyReady, self::Ready, self::OnHold, self::Cancelled],
             self::PartiallyReady => [self::Ready, self::PartiallyDelivered, self::Cancelled],
             // R89 : annulation possible jusqu'au début de la livraison.
-            self::Ready => [self::OutForDelivery, self::Cancelled],
+            // R113 : la prise en charge est facultative, la livraison se confirme par ligne.
+            self::Ready => [self::OutForDelivery, self::PartiallyDelivered, self::Delivered, self::Cancelled],
             self::OutForDelivery => [self::PartiallyDelivered, self::Delivered],
             self::PartiallyDelivered => [self::Delivered],
             // R88 : la reprise rend le statut déduit des lignes, ou « acceptée ».

@@ -32,6 +32,7 @@ use Illuminate\Support\Carbon;
  * @property int $sort_order
  * @property Carbon|null $started_at
  * @property Carbon|null $ready_at
+ * @property Carbon|null $delivered_at
  */
 final class OrderItem extends Model
 {

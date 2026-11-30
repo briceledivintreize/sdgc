@@ -88,7 +88,10 @@ function historyLabel(h: StaffOrder['history'][number]): string {
         const to = h.details?.to === 1 ? 'urgent' : 'normal';
         return `${t('pro.board.historyKinds.priority_changed')} : ${t(`pro.board.priority.${to}`)}`;
     }
-    return t(`pro.board.historyKinds.${h.kind}`, { n: Number(h.details?.minutes ?? 0) });
+    if (h.kind === 'late_warning' || h.kind === 'late_alert') {
+        return t(`pro.board.historyKinds.${h.kind}`, { n: Number(h.details?.minutes ?? 0) });
+    }
+    return t(`pro.board.historyKinds.${h.kind}`);
 }
 </script>
 
@@ -202,6 +205,31 @@ function historyLabel(h: StaffOrder['history'][number]): string {
             </div>
         </form>
         <p v-if="action.message.value" class="alert-error" role="alert">{{ action.message.value }}</p>
+
+        <p v-if="order.assignment?.name" class="text-sm" data-testid="detail-assignment">
+            {{ t('pro.service.assignedTo', { name: order.assignment.name }) }}
+        </p>
+        <ul v-if="order.issues.length" class="space-y-1" data-testid="detail-issues">
+            <li
+                v-for="issue in order.issues"
+                :key="issue.id"
+                :class="[
+                    'rounded p-2 text-sm',
+                    issue.status === 'open' ? 'bg-red-50 text-red-900' : 'bg-stone-50 text-stone-600',
+                ]"
+            >
+                <strong>{{ t('pro.service.openIssue', { kind: t(`pro.service.issueKinds.${issue.kind}`) }) }}</strong>
+                <template v-if="issue.item_name"> · {{ translated(issue.item_name, locale) }}</template>
+                <span v-if="issue.note"> — « {{ issue.note }} »</span>
+                <span v-if="issue.reported_by" class="text-xs">
+                    ({{ t('pro.board.by', { name: issue.reported_by }) }})</span
+                >
+                <span v-if="issue.status === 'resolved'" class="block text-xs">
+                    {{ t('pro.service.resolvedBy', { name: issue.resolved_by ?? '' }) }}
+                    <template v-if="issue.resolution_note"> : {{ issue.resolution_note }}</template>
+                </span>
+            </li>
+        </ul>
 
         <div v-if="order.tickets.length" class="flex flex-wrap gap-2 text-sm">
             <span v-for="ticket in order.tickets" :key="ticket.id" class="badge bg-stone-100 text-stone-800">

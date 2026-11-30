@@ -44,6 +44,7 @@ const selected = ref<StaffOrder | null>(null);
 const detail = useSubmit();
 const settingsForm = useSubmit();
 const settings = ref<EstablishmentSettings['orders'] | null>(null);
+const service = ref<EstablishmentSettings['service'] | null>(null);
 const settingsSaved = ref(false);
 let timer: ReturnType<typeof setInterval> | undefined;
 
@@ -77,6 +78,7 @@ async function open(order: StaffOrderSummary): Promise<void> {
 async function loadSettings(): Promise<void> {
     const result = await apiFetch<{ data: EstablishmentSettings }>(`${base.value}/settings`).catch(() => null);
     settings.value = result ? { ...result.data.orders } : null;
+    service.value = result ? { ...result.data.service } : null;
 }
 
 async function saveSettings(): Promise<void> {
@@ -85,11 +87,12 @@ async function saveSettings(): Promise<void> {
     const result = await settingsForm.run(() =>
         apiFetch<{ data: EstablishmentSettings }>(`${base.value}/settings`, {
             method: 'PATCH',
-            body: { orders: settings.value },
+            body: { orders: settings.value, ...(service.value ? { service: service.value } : {}) },
         }),
     );
     if (result) {
         settings.value = { ...result.data.orders };
+        service.value = { ...result.data.service };
         settingsSaved.value = true;
     }
 }
@@ -251,6 +254,17 @@ onBeforeUnmount(() => clearInterval(timer));
                         settingsForm.errorFor('orders.business_day_cutoff')
                     }}</span>
                 </label>
+                <fieldset v-if="service" class="space-y-2">
+                    <legend class="label">{{ t('pro.orders.serviceTitle') }}</legend>
+                    <label class="flex min-h-11 items-center gap-3">
+                        <input v-model="service.call_waiter_enabled" type="checkbox" class="size-5" />
+                        {{ t('pro.orders.callWaiterEnabled') }}
+                    </label>
+                    <label class="flex min-h-11 items-center gap-3">
+                        <input v-model="service.bill_request_enabled" type="checkbox" class="size-5" />
+                        {{ t('pro.orders.billRequestEnabled') }}
+                    </label>
+                </fieldset>
                 <div v-if="can('establishment.update')" class="flex justify-end">
                     <button type="button" class="btn-primary" :disabled="settingsForm.busy.value" @click="saveSettings">
                         {{ t('common.save') }}

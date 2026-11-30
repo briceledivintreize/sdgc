@@ -12,7 +12,7 @@ Un module est créé **au moment où sa phase commence**, et pas avant : on ne c
 | Catalog, PricingTaxes | 3 (**créés**) |
 | Ordering | 4 (**créé**) |
 | KitchenBar | 5 (**créé**) |
-| Delivery, Messaging (notifications) | 6 |
+| Messaging (notifications) | 6 (**créé**). La livraison est portée par `Ordering` (docs/01 §7.2, précision Phase 6) |
 | Billing, CashRegister, Analytics | 7 |
 | Messaging (chat), Inventory | 9 |
 | EdgeSync | 10 |

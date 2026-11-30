@@ -60,6 +60,7 @@ final readonly class OrderWorkflow
         match ($to) {
             OrderStatus::Accepted => $order->accepted_at ??= $now,
             OrderStatus::Ready => $order->ready_at = $now,
+            OrderStatus::Delivered => $order->delivered_at = $now,
             OrderStatus::Rejected, OrderStatus::Cancelled => $order->cancelled_at = $now,
             default => null,
         };
@@ -158,7 +159,8 @@ final readonly class OrderWorkflow
     /** Diffusion après validation vers le tableau, les postes concernés et, si besoin, le suivi client. */
     public static function broadcast(Order $order, string $name, bool $customerVisible): void
     {
-        $channels = [Channels::orders($order->establishment_id)];
+        // Phase 6 : la salle suit aussi chaque commande (écran Service, plan de salle).
+        $channels = [Channels::orders($order->establishment_id), Channels::floor($order->establishment_id)];
 
         foreach ($order->tickets as $ticket) {
             if ($ticket->preparation_station_id !== null) {

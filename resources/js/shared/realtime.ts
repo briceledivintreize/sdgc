@@ -56,10 +56,12 @@ export function refreshDelayFor(state: LiveState): number {
 interface PusherConnection {
     state: string;
     bind(event: string, callback: (change: { current: string }) => void): void;
+    unbind(event: string, callback: (change: { current: string }) => void): void;
 }
 
 interface PusherChannelLike {
     bind(event: string, callback: (data: unknown) => void): void;
+    unbind(event: string, callback: (data: unknown) => void): void;
 }
 
 interface PusherClient {
@@ -99,6 +101,39 @@ async function createClient(config: RealtimeConfig, authorize: ChannelAuthorizer
     }) as unknown as PusherClient;
 }
 
+/**
+ * Une seule connexion WebSocket par manière de s'autoriser (session du personnel,
+ * jeton de suivi…) : la cloche des notifications et l'écran ouvert la partagent.
+ */
+interface SharedClient {
+    client: Promise<PusherClient>;
+    refs: number;
+    channels: Map<string, number>;
+}
+
+const sharedClients = new Map<ChannelAuthorizer, SharedClient>();
+
+function acquireClient(config: RealtimeConfig, authorize: ChannelAuthorizer): SharedClient {
+    let shared = sharedClients.get(authorize);
+    if (!shared) {
+        shared = { client: createClient(config, authorize), refs: 0, channels: new Map() };
+        sharedClients.set(authorize, shared);
+        shared.client.catch(() => sharedClients.delete(authorize));
+    }
+    shared.refs++;
+    return shared;
+}
+
+function releaseClient(authorize: ChannelAuthorizer): void {
+    const shared = sharedClients.get(authorize);
+    if (!shared) return;
+    shared.refs--;
+    if (shared.refs <= 0) {
+        sharedClients.delete(authorize);
+        void shared.client.then((c) => c.disconnect()).catch(() => undefined);
+    }
+}
+
 export interface LiveChannelOptions {
     /** Nom du canal privé, sans le préfixe « private- » ; null tant qu'il n'est pas connu. */
     channel: () => string | null;
@@ -124,7 +159,11 @@ export function useLiveChannel(options: LiveChannelOptions): LiveChannel {
     const state = ref<LiveState>(config ? 'reconnecting' : 'polling');
     const lastSyncedAt = ref<Date | null>(null);
     let client: PusherClient | null = null;
+    let shared: SharedClient | null = null;
     let subscribed: string | null = null;
+    let boundChannel: PusherChannelLike | null = null;
+    const handlers = new Map<string, (data: unknown) => void>();
+    const onState = ({ current }: { current: string }) => setState(liveStateFor(current, navigator.onLine));
     let timer: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
     let syncing: Promise<void> | null = null;
@@ -158,20 +197,43 @@ export function useLiveChannel(options: LiveChannelOptions): LiveChannel {
         schedule();
     }
 
+    function unsubscribe(): void {
+        if (!client || !shared || !subscribed || !boundChannel) return;
+        for (const [event, handler] of handlers) boundChannel.unbind(event, handler);
+        handlers.clear();
+        const key = `private-${subscribed}`;
+        const count = (shared.channels.get(key) ?? 1) - 1;
+        if (count <= 0) {
+            shared.channels.delete(key);
+            client.unsubscribe(key);
+        } else {
+            shared.channels.set(key, count);
+        }
+        subscribed = null;
+        boundChannel = null;
+    }
+
     function subscribe(): void {
         const name = options.channel();
-        if (!client || !name || subscribed === name) return;
-        if (subscribed) client.unsubscribe(`private-${subscribed}`);
+        if (!client || !shared || !name || subscribed === name) return;
+        unsubscribe();
         subscribed = name;
-        const channel = client.subscribe(`private-${name}`);
-        channel.bind('pusher:subscription_error', () => {
+        const key = `private-${name}`;
+        shared.channels.set(key, (shared.channels.get(key) ?? 0) + 1);
+        const channel = client.subscribe(key);
+        boundChannel = channel;
+        const onError = () => {
             // Canal refusé (droits retirés…) : repli honnête sur l'actualisation périodique.
             setState('polling');
-        });
+        };
+        handlers.set('pusher:subscription_error', onError);
+        channel.bind('pusher:subscription_error', onError);
         for (const event of options.events) {
-            channel.bind(event, () => {
+            const handler = () => {
                 void refresh().then(() => options.onEvent?.(event));
-            });
+            };
+            handlers.set(event, handler);
+            channel.bind(event, handler);
         }
     }
 
@@ -187,17 +249,19 @@ export function useLiveChannel(options: LiveChannelOptions): LiveChannel {
         schedule();
         if (!config) return;
 
+        shared = acquireClient(config, options.authorize);
         try {
-            client = await createClient(config, options.authorize);
+            client = await shared.client;
         } catch {
+            releaseClient(options.authorize);
+            shared = null;
             setState('polling');
             return;
         }
-        if (stopped) {
-            client.disconnect();
-            return;
-        }
-        client.connection.bind('state_change', ({ current }) => setState(liveStateFor(current, navigator.onLine)));
+        if (stopped) return;
+        client.connection.bind('state_change', onState);
+        // Client partagé déjà connecté : pas de changement d'état à attendre.
+        setState(liveStateFor(client.connection.state, navigator.onLine));
         subscribe();
     });
 
@@ -206,7 +270,9 @@ export function useLiveChannel(options: LiveChannelOptions): LiveChannel {
         clearTimeout(timer);
         window.removeEventListener('online', onNetwork);
         window.removeEventListener('offline', onNetwork);
-        client?.disconnect();
+        unsubscribe();
+        client?.connection.unbind('state_change', onState);
+        if (shared) releaseClient(options.authorize);
     });
 
     return {

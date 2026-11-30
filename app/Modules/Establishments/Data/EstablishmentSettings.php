@@ -41,6 +41,9 @@ final readonly class EstablishmentSettings
         /** R104 : seuils de retard, en minutes depuis la réception (§7.6, scénario 18). */
         public int $lateWarningMinutes = 10,
         public int $lateAlertMinutes = 20,
+        /** R121 : demandes des clients activées (décision D5). */
+        public bool $callWaiterEnabled = true,
+        public bool $billRequestEnabled = true,
     ) {}
 
     /** @param array<mixed> $raw */
@@ -49,6 +52,7 @@ final readonly class EstablishmentSettings
         $tables = is_array($raw['tables'] ?? null) ? $raw['tables'] : [];
         $pricing = is_array($raw['pricing'] ?? null) ? $raw['pricing'] : [];
         $orders = is_array($raw['orders'] ?? null) ? $raw['orders'] : [];
+        $service = is_array($raw['service'] ?? null) ? $raw['service'] : [];
         $defaults = new self;
 
         $bool = fn (array $group, string $key, bool $default): bool => is_bool($group[$key] ?? null) ? $group[$key] : $default;
@@ -76,6 +80,8 @@ final readonly class EstablishmentSettings
                 : $defaults->businessDayCutoff,
             lateWarningMinutes: $lateValid ? $warning : $defaults->lateWarningMinutes,
             lateAlertMinutes: $lateValid ? $alert : $defaults->lateAlertMinutes,
+            callWaiterEnabled: $bool($service, 'call_waiter_enabled', $defaults->callWaiterEnabled),
+            billRequestEnabled: $bool($service, 'bill_request_enabled', $defaults->billRequestEnabled),
         );
     }
 
@@ -83,7 +89,8 @@ final readonly class EstablishmentSettings
      * @return array{
      *     tables: array{allow_shared_sessions: bool, status_after_close: string},
      *     pricing: array{prices_include_tax: bool},
-     *     orders: array{require_customer_name: bool, require_customer_phone: bool, allow_notes: bool, business_day_cutoff: string, late_warning_minutes: int, late_alert_minutes: int}
+     *     orders: array{require_customer_name: bool, require_customer_phone: bool, allow_notes: bool, business_day_cutoff: string, late_warning_minutes: int, late_alert_minutes: int},
+     *     service: array{call_waiter_enabled: bool, bill_request_enabled: bool}
      * }
      */
     public function toArray(): array
@@ -103,6 +110,10 @@ final readonly class EstablishmentSettings
                 'business_day_cutoff' => $this->businessDayCutoff,
                 'late_warning_minutes' => $this->lateWarningMinutes,
                 'late_alert_minutes' => $this->lateAlertMinutes,
+            ],
+            'service' => [
+                'call_waiter_enabled' => $this->callWaiterEnabled,
+                'bill_request_enabled' => $this->billRequestEnabled,
             ],
         ];
     }

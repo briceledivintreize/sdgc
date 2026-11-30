@@ -28,6 +28,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 final class OrderController extends Controller
 {
+    /** Relations des listes : lignes, tickets, affectation en cours, signalements. */
+    private const LIST_RELATIONS = ['items', 'tickets', 'activeAssignment', 'issues'];
+
     /** Commandes terminées affichées sur le tableau (« historique récent », §7.4). */
     private const BOARD_RECENT_FINISHED = 40;
 
@@ -47,7 +50,7 @@ final class OrderController extends Controller
         $orders = Order::query()
             ->where('business_date', $date)
             ->when(isset($filters['status']), fn ($q) => $q->where('status', $filters['status']))
-            ->with(['items', 'tickets'])
+            ->with(self::LIST_RELATIONS)
             ->orderByDesc('order_number')
             ->limit(500)
             ->get();
@@ -71,7 +74,7 @@ final class OrderController extends Controller
 
         $active = Order::query()
             ->whereNotIn('status', $finished)
-            ->with(['items', 'tickets'])
+            ->with(self::LIST_RELATIONS)
             ->orderByDesc('priority')
             ->orderBy('submitted_at')
             ->limit(300)
@@ -81,7 +84,7 @@ final class OrderController extends Controller
         $recent = Order::query()
             ->whereIn('status', $finished)
             ->where('business_date', $today)
-            ->with(['items', 'tickets'])
+            ->with(self::LIST_RELATIONS)
             ->orderByDesc('updated_at')
             ->limit(self::BOARD_RECENT_FINISHED)
             ->get();
@@ -106,7 +109,7 @@ final class OrderController extends Controller
     {
         $this->authorizeFor($request, Permission::OrdersView);
 
-        $model = (Str::isUuid($order) ? Order::query()->with(['items', 'tickets', 'history'])->find($order) : null)
+        $model = (Str::isUuid($order) ? Order::query()->with([...self::LIST_RELATIONS, 'history'])->find($order) : null)
             ?? throw new NotFoundHttpException;
 
         return new JsonResponse(['data' => self::detail($model, $tables, $users)]);
@@ -115,8 +118,11 @@ final class OrderController extends Controller
     /** @return array<string, mixed> */
     public static function detail(Order $order, TableDirectory $tables, UserDirectory $users): array
     {
-        $order->loadMissing(['items', 'tickets', 'history']);
-        $actorIds = array_values(array_unique(array_filter($order->history->pluck('changed_by')->all(), 'is_string')));
+        $order->loadMissing([...self::LIST_RELATIONS, 'history']);
+        $actorIds = array_values(array_unique([
+            ...array_filter($order->history->pluck('changed_by')->all(), 'is_string'),
+            ...OrderPresenter::userIdsOf([$order]),
+        ]));
 
         return OrderPresenter::forStaff($order, $tables->find($order->table_id), $users->names($actorIds), self::stationNames());
     }
@@ -129,12 +135,13 @@ final class OrderController extends Controller
     {
         $tableData = $tables->findMany(array_values(array_unique($orders->pluck('table_id')->all())));
         $stationNames = self::stationNames();
+        $userNames = app(UserDirectory::class)->names(OrderPresenter::userIdsOf($orders));
 
-        return array_values($orders->map(fn (Order $o): array => OrderPresenter::forStaffList($o, $tableData[$o->table_id] ?? null, $stationNames))->all());
+        return array_values($orders->map(fn (Order $o): array => OrderPresenter::forStaffList($o, $tableData[$o->table_id] ?? null, $stationNames, $userNames))->all());
     }
 
     /** @return array<string, string> poste => nom */
-    private static function stationNames(): array
+    public static function stationNames(): array
     {
         $names = [];
 

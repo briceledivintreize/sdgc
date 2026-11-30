@@ -9,6 +9,9 @@ use App\Modules\FloorManagement\Models\ServiceTable;
 use App\Modules\FloorManagement\Models\TableSession;
 use App\Modules\FloorManagement\States\TableStatus;
 use App\Support\Errors\BusinessRuleViolation;
+use App\Support\Realtime\Channels;
+use App\Support\Realtime\Realtime;
+use App\Support\Realtime\RealtimeEvent;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 
@@ -40,6 +43,9 @@ final readonly class SetTableStatus
             $before = $table->status->value;
             $table->status = $status;
             $table->save();
+
+            // R126 : le plan de salle se met à jour sans rechargement.
+            Realtime::afterCommit(new RealtimeEvent('TableStatusChanged', [Channels::floor($table->establishment_id)], ['table_id' => $table->id]));
 
             $this->audit->record(
                 'table.status_changed', 'table', $table->id,

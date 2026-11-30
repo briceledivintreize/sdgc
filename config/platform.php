@@ -47,6 +47,7 @@ return [
         'auth_per_minute' => (int) env('RATE_LIMIT_AUTH_PER_MINUTE', 10),
         'public_orders_per_minute' => (int) env('RATE_LIMIT_PUBLIC_ORDERS_PER_MINUTE', 10),
         'public_requests_per_minute' => (int) env('RATE_LIMIT_PUBLIC_REQUESTS_PER_MINUTE', 5),
+        'service_requests_per_minute' => (int) env('RATE_LIMIT_SERVICE_REQUESTS_PER_MINUTE', 6),
     ],
 
     'defaults' => [

@@ -152,6 +152,7 @@ export interface EstablishmentSettings {
         late_warning_minutes: number;
         late_alert_minutes: number;
     };
+    service: { call_waiter_enabled: boolean; bill_request_enabled: boolean };
 }
 
 export interface AuditEntry {
@@ -314,6 +315,9 @@ export interface StaffOrderSummary {
     /** Postes concernés (§7.3), dès la réception. */
     stations: string[];
     tickets: OrderTicketSummary[];
+    /** Serveur affecté (§7.3, R111). */
+    assignment: DeliveryAssignment | null;
+    open_issues: number;
     is_test: boolean;
     submitted_at: string;
     accepted_at: string | null;
@@ -361,6 +365,7 @@ export interface StationTicket {
         note: string | null;
         status: string;
     }[];
+    issues: OrderIssue[];
 }
 
 export interface StationBoard {
@@ -393,6 +398,121 @@ export interface KdsStationsResponse {
     };
 }
 
+export interface DeliveryAssignment {
+    user_id: string | null;
+    name: string | null;
+    status: 'assigned' | 'picked_up' | 'delivered' | 'released';
+    picked_up_at: string | null;
+}
+
+export type IssueKind = 'missing' | 'wrong' | 'other';
+
+export interface OrderIssue {
+    id: string;
+    kind: IssueKind;
+    note: string | null;
+    status: 'open' | 'resolved';
+    item_id: string | null;
+    item_name: Translatable | null;
+    reported_by: string | null;
+    resolved_by: string | null;
+    resolution_note: string | null;
+    created_at: string;
+    resolved_at: string | null;
+}
+
+// --- Salle et livraison (Phase 6, docs/10-salle-livraison.md) ------------------
+
+export interface ServiceLine {
+    id: string;
+    name: Translatable;
+    quantity: number;
+    options: { group: Translatable; name: Translatable }[];
+    note: string | null;
+    status: string;
+    station_name: string | null;
+    ready_at: string | null;
+    delivered_at: string | null;
+}
+
+export interface ServiceOrder {
+    id: string;
+    number: string;
+    status: string;
+    priority: OrderPriority;
+    version: number;
+    table: { id: string; name: string; area: string; area_id: string } | null;
+    customer_name: string | null;
+    customer_note: string | null;
+    is_test: boolean;
+    submitted_at: string;
+    ready_since: string | null;
+    delivered_at: string | null;
+    ready_items: ServiceLine[];
+    other_items: ServiceLine[];
+    assignment: DeliveryAssignment | null;
+    issues: OrderIssue[];
+}
+
+export interface ServiceBoard {
+    data: {
+        to_serve: ServiceOrder[];
+        delivered: {
+            id: string;
+            number: string;
+            table: { name: string; area: string } | null;
+            delivered_at: string | null;
+            delivered_by: string | null;
+        }[];
+    };
+    meta: {
+        server_time: string;
+        can_assign: boolean;
+        can_serve: boolean;
+        waiters: { user_id: string; name: string }[];
+    };
+}
+
+export type ServiceRequestType = 'call_waiter' | 'bill';
+
+export interface ServiceRequestRow {
+    id: string;
+    type: ServiceRequestType;
+    status: 'open' | 'acknowledged' | 'resolved' | 'cancelled';
+    note: string | null;
+    created_at: string;
+    acknowledged_at: string | null;
+    resolved_at: string | null;
+    table?: { id: string; name: string; area: string | null } | null;
+    acknowledged_by?: string | null;
+    resolved_by?: string | null;
+}
+
+export interface FloorTable {
+    id: string;
+    area_id: string;
+    display_name: string;
+    table_type: string;
+    capacity: number;
+    status: TableStatus;
+    sessions: { id: string; opened_at: string; guest_count: number | null; responsible: string | null }[];
+    activity: { active_orders: number; ready_items: number; open_issues: number };
+    requests: ServiceRequestRow[];
+}
+
+export interface FloorOverview {
+    data: { id: string; name: string; tables: FloorTable[] }[];
+    meta: { server_time: string };
+}
+
+export interface InAppNotification {
+    id: string;
+    type: 'order_ready' | 'service_request' | 'order_issue' | 'delivery_assigned';
+    payload: Record<string, string | number | null>;
+    read_at: string | null;
+    created_at: string;
+}
+
 export interface StaffOrder extends StaffOrderSummary {
     table_session_id: string;
     items: {
@@ -420,8 +540,18 @@ export interface StaffOrder extends StaffOrderSummary {
     customer_phone: string | null;
     customer_note: string | null;
     catalog_version: number;
+    issues: OrderIssue[];
     history: {
-        kind: 'status_changed' | 'priority_changed' | 'late_warning' | 'late_alert';
+        kind:
+            | 'status_changed'
+            | 'priority_changed'
+            | 'late_warning'
+            | 'late_alert'
+            | 'delivery_assigned'
+            | 'picked_up'
+            | 'items_delivered'
+            | 'issue_reported'
+            | 'issue_resolved';
         from_status: string | null;
         to_status: string;
         actor_type: 'customer' | 'staff' | 'system';

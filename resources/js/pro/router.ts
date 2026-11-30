@@ -77,6 +77,11 @@ export const router = createRouter({
                     component: () => import('./pages/establishment/OrdersPage.vue'),
                 },
                 {
+                    path: 'service',
+                    name: 'establishment.service',
+                    component: () => import('./pages/establishment/ServicePage.vue'),
+                },
+                {
                     path: 'postes',
                     name: 'establishment.stations',
                     component: () => import('./pages/establishment/StationsPage.vue'),

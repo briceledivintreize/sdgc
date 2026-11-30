@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\Ordering\Actions;
 
+use App\Modules\FloorManagement\Contracts\TableSessions;
+use App\Modules\IdentityAccess\Contracts\Permission;
+use App\Modules\Messaging\Contracts\Notifier;
 use App\Modules\Ordering\Models\Order;
 use App\Modules\Ordering\Models\OrderItem;
 use App\Modules\Ordering\Models\PreparationTicket;
@@ -27,9 +30,14 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 final readonly class ProgressPreparation
 {
-    private const PROGRESS_STATUSES = [OrderStatus::Accepted, OrderStatus::InPreparation, OrderStatus::PartiallyReady];
+    /** Phase 6 : la préparation continue après le service des premières lignes (scénario 5). */
+    private const PROGRESS_STATUSES = [OrderStatus::Accepted, OrderStatus::InPreparation, OrderStatus::PartiallyReady, OrderStatus::PartiallyDelivered];
 
-    public function __construct(private OrderWorkflow $workflow) {}
+    public function __construct(
+        private OrderWorkflow $workflow,
+        private Notifier $notifier,
+        private TableSessions $tableSessions,
+    ) {}
 
     /** Poste d'un ticket de l'établissement du contexte, pour vérifier l'accès avant d'agir. */
     public static function stationOf(string $ticketId): ?string
@@ -112,7 +120,30 @@ final readonly class ProgressPreparation
                 ['by' => $userId, 'ticket_id' => $ticket->id, 'item_ids' => array_map(fn (OrderItem $i): string => $i->id, $changing)],
             );
 
+            if ($target === OrderItemStatus::Ready) {
+                $this->notifyReady($order);
+            }
+
             return $order;
         });
+    }
+
+    /**
+     * R124 : lignes prêtes à servir. Le serveur affecté ; à défaut, le responsable de
+     * la session de table ; à défaut, tout le personnel de salle.
+     */
+    private function notifyReady(Order $order): void
+    {
+        $order->loadMissing('activeAssignment');
+        $payload = [...ServeOrder::summary($order), 'status' => $order->status->value];
+        $target = $order->activeAssignment->assigned_user_id ?? $this->tableSessions->responsibleUserId($order->table_session_id);
+
+        if ($target !== null) {
+            $this->notifier->notifyUsers($order->organization_id, $order->establishment_id, [$target], 'order_ready', $payload);
+
+            return;
+        }
+
+        $this->notifier->notifyHolders($order->organization_id, $order->establishment_id, Permission::DeliveryConfirm, 'order_ready', $payload);
     }
 }

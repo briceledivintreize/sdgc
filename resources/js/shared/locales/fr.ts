@@ -73,6 +73,16 @@ export default {
             delivered: 'Servie',
             closed: 'Terminée',
         },
+        service: {
+            callWaiter: 'Appeler un serveur',
+            askBill: 'Demander l’addition',
+            sent: { call_waiter: 'Un serveur a été prévenu.', bill: 'Votre demande d’addition a été transmise.' },
+            acknowledged: { call_waiter: 'Un serveur arrive.', bill: 'Le personnel prépare votre addition.' },
+            billHint: 'Le paiement se fait auprès du personnel.',
+            note: 'Précision (facultatif)',
+            send: 'Envoyer',
+            cancel: 'Annuler',
+        },
         itemStatus: {
             pending: 'En attente',
             in_preparation: 'En préparation',

@@ -10,13 +10,15 @@ use App\Modules\FloorManagement\Events\TableSessionClosed;
 use App\Modules\FloorManagement\Models\ServiceTable;
 use App\Modules\FloorManagement\Models\TableSession;
 use App\Modules\FloorManagement\States\TableStatus;
+use App\Modules\Ordering\Contracts\TableOrders;
 use App\Support\Errors\BusinessRuleViolation;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Clôture explicite d'une session de table (règles R29, R30).
- * Les additions impayées seront vérifiées ici à partir de la Phase 7.
+ * Phase 6 : refusée si une commande est en cours (R127) ; les demandes en cours sont
+ * annulées (R123). Les additions impayées seront vérifiées ici à partir de la Phase 7.
  */
 final readonly class CloseTableSession
 {
@@ -24,6 +26,7 @@ final readonly class CloseTableSession
         private AuditLogger $audit,
         private TenantContext $context,
         private EstablishmentDirectory $establishments,
+        private TableOrders $orders,
     ) {}
 
     public function __invoke(string $actorId, string $sessionId): TableSession
@@ -36,6 +39,18 @@ final readonly class CloseTableSession
 
             if ($session->status !== 'open') {
                 throw new BusinessRuleViolation('table_session_not_open', 'Cette session est déjà clôturée.', 409);
+            }
+
+            // R127 : pas de clôture tant qu'une commande de la session est en cours.
+            $active = $this->orders->activeOrderCountForSession($session->id);
+
+            if ($active > 0) {
+                throw new BusinessRuleViolation(
+                    'session_has_active_orders',
+                    'Des commandes de cette table sont encore en cours : servez-les ou annulez-les avant de clôturer.',
+                    409,
+                    ['active_orders' => $active],
+                );
             }
 
             $table = ServiceTable::query()->lockForUpdate()->findOrFail($session->table_id);
@@ -55,6 +70,9 @@ final readonly class CloseTableSession
                 $this->context->requireOrganizationId(), $this->context->requireEstablishmentId(),
                 ['status' => 'open'], ['status' => 'closed', 'table_status' => $table->status->value], $actorId,
             );
+
+            // R123 : les demandes encore ouvertes du groupe sont annulées.
+            HandleServiceRequest::cancelPendingForTable($table->id);
 
             // Synchrone, dans la transaction : expiration des sessions client (R30).
             event(new TableSessionClosed($session->id, $table->id, $session->establishment_id, $session->organization_id));

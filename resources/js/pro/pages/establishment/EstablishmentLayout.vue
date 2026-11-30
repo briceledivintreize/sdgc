@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { apiFetch } from '@shared/api';
+import NotificationBell from '../../components/NotificationBell.vue';
 import { provideEstablishment } from '../../composables/useEstablishment';
 import { useSubmit } from '../../composables/useSubmit';
 import type { Establishment } from '../../types';
@@ -26,6 +27,7 @@ const tabs = computed(() =>
     [
         { name: 'establishment.overview', label: t('pro.nav.overview'), permission: 'establishment.view' },
         { name: 'establishment.orders', label: t('pro.nav.orders'), permission: 'orders.view' },
+        { name: 'establishment.service', label: t('pro.nav.service'), permission: 'floor.view' },
         { name: 'establishment.stations', label: t('pro.nav.stations'), permission: 'orders.view' },
         { name: 'establishment.floor', label: t('pro.nav.floor'), permission: 'floor.view' },
         { name: 'establishment.menu', label: t('pro.nav.menu'), permission: 'catalog.view' },
@@ -45,7 +47,10 @@ const tabs = computed(() =>
             <RouterLink to="/" class="text-sm text-teal-800 underline"
                 >← {{ t('pro.establishments.title') }}</RouterLink
             >
-            <h1 class="mt-2 text-2xl font-semibold" data-testid="establishment-name">{{ establishment.name }}</h1>
+            <div class="mt-2 flex items-center justify-between gap-3">
+                <h1 class="text-2xl font-semibold" data-testid="establishment-name">{{ establishment.name }}</h1>
+                <NotificationBell :key="establishment.id" />
+            </div>
 
             <nav
                 class="mt-4 mb-6 flex gap-1 overflow-x-auto border-b border-stone-200"

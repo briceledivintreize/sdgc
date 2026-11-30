@@ -10,6 +10,10 @@ export const STAFF_EVENTS = [
     'OrderItemStatusChanged',
     'OrderPriorityChanged',
     'OrderLate',
+    'DeliveryAssigned',
+    'OrderDelivered',
+    'OrderIssueReported',
+    'OrderIssueResolved',
 ] as const;
 
 /** Autorisation d'un canal privé par la session du personnel (R99). */
@@ -20,8 +24,10 @@ export function authorizeStaffChannel(channelName: string, socketId: string): Pr
     });
 }
 
-export function useStaffLive(options: Omit<LiveChannelOptions, 'authorize' | 'events'>) {
-    return useLiveChannel({ ...options, events: STAFF_EVENTS, authorize: authorizeStaffChannel });
+export function useStaffLive(
+    options: Omit<LiveChannelOptions, 'authorize' | 'events'> & { events?: readonly string[] },
+) {
+    return useLiveChannel({ ...options, events: options.events ?? STAFF_EVENTS, authorize: authorizeStaffChannel });
 }
 
 /** Horloge d'affichage des chronomètres, rafraîchie toutes les 15 secondes. */

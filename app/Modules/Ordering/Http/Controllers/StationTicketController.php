@@ -66,7 +66,7 @@ final class StationTicketController extends Controller
 
         $orders = Order::query()
             ->whereIn('id', array_values(array_unique([...$active->pluck('order_id')->all(), ...$recent->pluck('order_id')->all()])))
-            ->with('items')
+            ->with(['items', 'issues'])
             ->get()
             ->keyBy('id');
         $tableData = $tables->findMany(array_values(array_unique($orders->pluck('table_id')->all())));

@@ -41,7 +41,7 @@ Le Propriétaire détient toutes les permissions.
 ### Sessions de table (§5.3)
 - **R27** — Une session s'ouvre sur une table qui n'est pas hors service. On peut y préciser le nombre de convives et un serveur responsable, membre actif de l'établissement. Ces deux champs sont facultatifs.
 - **R28** — Une seule session ouverte par table, **sauf** si le paramètre `tables.allow_shared_sessions` est activé. La règle est garantie sous verrou de ligne.
-- **R29** — La clôture est une **action explicite**. La table passe ensuite au statut défini par `tables.status_after_close` : `available` par défaut, ou `cleaning`.
+- **R29** — La clôture est une **action explicite** (refusée depuis la Phase 6 tant qu'une commande de la session est en cours, docs/10 R127). La table passe ensuite au statut défini par `tables.status_after_close` : `available` par défaut, ou `cleaning`.
 - **R30** — À la clôture, toutes les sessions client actives de la table sont **expirées**. Le téléphone du groupe précédent ne peut donc pas commander pour le groupe suivant (scénario 16).
 - **R31** — **[Précision]** Scanner un QR Code n'ouvre **pas** de session de table. Sinon, un passant ou l'aperçu automatique d'un lien occuperait la table. La session est ouverte par le personnel, ou automatiquement à la première commande (Phase 4, selon le §5.2 : « dès la première commande acceptée, selon les paramètres »).
 

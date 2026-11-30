@@ -25,4 +25,7 @@ interface TableSessions
      * @throws BusinessRuleViolation table hors service (table_unavailable)
      */
     public function ensureOpenForOrder(string $tableId, ?string $preferredSessionId): string;
+
+    /** Serveur responsable de la session de table (R27), s'il y en a un (contexte tenant). */
+    public function responsibleUserId(string $tableSessionId): ?string;
 }

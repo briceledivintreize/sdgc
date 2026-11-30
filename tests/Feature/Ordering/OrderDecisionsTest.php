@@ -263,16 +263,17 @@ it('diffuse après validation, avec un contenu minimal, vers le tableau, les pos
     acceptOrder($ctx);
 
     Event::assertDispatched(OrderBroadcast::class, function (OrderBroadcast $e) use ($ctx): bool {
-        return $e->name === 'OrderAccepted'
-            && $e->channels === [
-                Channels::orders($ctx['establishment']->id),
-                Channels::station($ctx['establishment']->id, $ctx['barId']),
-                Channels::station($ctx['establishment']->id, $ctx['kitchenId']),
-            ] || $e->channels === [
-                Channels::orders($ctx['establishment']->id),
-                Channels::station($ctx['establishment']->id, $ctx['kitchenId']),
-                Channels::station($ctx['establishment']->id, $ctx['barId']),
-            ];
+        $expected = [
+            Channels::orders($ctx['establishment']->id),
+            Channels::floor($ctx['establishment']->id),
+            Channels::station($ctx['establishment']->id, $ctx['barId']),
+            Channels::station($ctx['establishment']->id, $ctx['kitchenId']),
+        ];
+        $actual = $e->channels;
+        sort($expected);
+        sort($actual);
+
+        return $e->name === 'OrderAccepted' && $actual === $expected;
     });
     Event::assertDispatched(OrderBroadcast::class, fn (OrderBroadcast $e): bool => $e->channels === [Channels::tracking($ctx['orderId'])]
         && $e->name === 'OrderStatusChanged'

@@ -21,6 +21,7 @@ Document de référence : [`../cahier_conception_plateforme_commande_qr_gestion_
 | [07-catalogue.md](07-catalogue.md) | Phase 3 : menu, options, disponibilités, postes, taxes, images, règles R44 à R65, limites connues |
 | [08-commandes.md](08-commandes.md) | Phase 4 : menu public, panier, devis, soumission, idempotence, numérotation, suivi, règles R66 à R85, limites connues |
 | [09-operations-temps-reel.md](09-operations-temps-reel.md) | Phase 5 : tableau des commandes, décisions, postes (KDS), temps réel, retards, règles R86 à R108, limites connues |
+| [10-salle-livraison.md](10-salle-livraison.md) | Phase 6 : écran Service, affectation et livraison par ligne, signalements, demandes des clients, plan de salle, notifications, règles R109 à R127, limites connues |
 | [api/openapi.json](api/openapi.json) | Contrat de l'API v1 (OpenAPI, généré par Scramble) |
 
 ## État au 30/11/2026
@@ -30,5 +31,6 @@ Document de référence : [`../cahier_conception_plateforme_commande_qr_gestion_
 - **Phase 2 terminée** (salle, tables, QR Codes) : CI au vert sur le commit `59b9699`.
 - **Phase 3 terminée** (catalogue) : 356 tests Pest, 14 tests Vitest, 22 tests E2E ; Larastan niveau 8 sans erreur. CI au vert sur le commit `5cc07b1`.
 - **Phase 4 terminée** (commandes) : 425 tests Pest, 22 tests Vitest, 26 tests E2E ; Larastan niveau 8 sans erreur. CI au vert sur le commit `af49233`.
-- **Phase 5 terminée en local** (opérations temps réel) : 501 tests Pest, 31 tests Vitest, 28 tests E2E ; Larastan niveau 8 sans erreur. CI à vérifier après l'envoi.
+- **Phase 5 terminée** (opérations temps réel) : 501 tests Pest, 31 tests Vitest, 28 tests E2E ; Larastan niveau 8 sans erreur. CI au vert sur le commit `bf04828`.
+- **Phase 6 terminée en local** (salle et livraison) : 550 tests Pest, 31 tests Vitest, 29 tests E2E ; Larastan niveau 8 sans erreur. CI à vérifier après l'envoi.
 - Facultatif : sortir le projet du dossier `Downloads` (B5).

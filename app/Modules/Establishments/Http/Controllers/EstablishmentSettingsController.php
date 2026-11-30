@@ -27,6 +27,7 @@ final class EstablishmentSettingsController extends Controller
         'tables' => Permission::FloorManage,
         'pricing' => Permission::TaxesManage,
         'orders' => Permission::EstablishmentUpdate,
+        'service' => Permission::EstablishmentUpdate,
     ];
 
     public function show(Request $request, EstablishmentDirectory $establishments): JsonResponse
@@ -55,6 +56,9 @@ final class EstablishmentSettingsController extends Controller
             'orders.business_day_cutoff' => ['sometimes', 'string', 'regex:'.EstablishmentSettings::CUTOFF_PATTERN],
             'orders.late_warning_minutes' => ['sometimes', 'integer', 'between:'.implode(',', EstablishmentSettings::LATE_WARNING_RANGE)],
             'orders.late_alert_minutes' => ['sometimes', 'integer', 'between:'.implode(',', EstablishmentSettings::LATE_ALERT_RANGE)],
+            'service' => ['sometimes', 'array:call_waiter_enabled,bill_request_enabled'],
+            'service.call_waiter_enabled' => ['sometimes', 'boolean:strict'],
+            'service.bill_request_enabled' => ['sometimes', 'boolean:strict'],
         ]);
 
         foreach (array_keys($data) as $group) {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ServiceButtons from '../components/ServiceButtons.vue';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
@@ -204,6 +205,9 @@ function scrollTo(categoryId: string): void {
                     </li>
                 </ul>
             </section>
+
+            <!-- Demandes du client (D5) -->
+            <ServiceButtons class="mb-24" />
 
             <RouterLink
                 v-if="count > 0"

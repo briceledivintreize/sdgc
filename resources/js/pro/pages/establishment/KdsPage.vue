@@ -212,6 +212,16 @@ const onHold = (tk: StationTicket) => tk.order.status === 'on_hold';
                     <p v-if="tk.status === 'cancelled'" class="rounded bg-red-100 p-2 font-semibold text-red-900">
                         {{ t('pro.kds.cancelled') }}
                     </p>
+                    <p
+                        v-for="issue in tk.issues"
+                        :key="issue.id"
+                        class="rounded bg-red-100 p-2 font-semibold text-red-900"
+                        data-testid="kds-issue"
+                    >
+                        ⚠ {{ t('pro.service.openIssue', { kind: t(`pro.service.issueKinds.${issue.kind}`) }) }}
+                        <template v-if="issue.item_name"> · {{ translated(issue.item_name, locale) }}</template>
+                        <span v-if="issue.note" class="block font-normal">« {{ issue.note }} »</span>
+                    </p>
                     <p v-if="tk.order.customer_note" class="rounded bg-amber-50 p-2 text-amber-900">
                         <strong>{{ t('pro.kds.orderNote') }} :</strong> {{ tk.order.customer_note }}
                     </p>

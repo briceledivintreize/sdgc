@@ -8,6 +8,7 @@ use App\Modules\Establishments\Providers\EstablishmentsServiceProvider;
 use App\Modules\FloorManagement\Providers\FloorManagementServiceProvider;
 use App\Modules\IdentityAccess\Providers\IdentityAccessServiceProvider;
 use App\Modules\KitchenBar\Providers\KitchenBarServiceProvider;
+use App\Modules\Messaging\Providers\MessagingServiceProvider;
 use App\Modules\Ordering\Providers\OrderingServiceProvider;
 use App\Modules\PricingTaxes\Providers\PricingTaxesServiceProvider;
 use App\Modules\QrAccess\Providers\QrAccessServiceProvider;
@@ -26,4 +27,5 @@ return [
     CatalogServiceProvider::class,
     OrderingServiceProvider::class,
     KitchenBarServiceProvider::class,
+    MessagingServiceProvider::class,
 ];

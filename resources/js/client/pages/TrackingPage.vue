@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ServiceButtons from '../components/ServiceButtons.vue';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
@@ -141,6 +142,7 @@ const live = useLiveChannel({
             <button type="button" class="mx-auto mt-3 min-h-11 px-4 text-teal-800 underline" @click="live.refresh">
                 {{ t('client.tracking.refresh') }}
             </button>
+            <ServiceButtons />
         </template>
     </section>
 </template>

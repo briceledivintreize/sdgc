@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ServiceButtons from '../components/ServiceButtons.vue';
 import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
@@ -60,5 +61,6 @@ onMounted(load);
                 </RouterLink>
             </li>
         </ul>
+        <ServiceButtons />
     </section>
 </template>
