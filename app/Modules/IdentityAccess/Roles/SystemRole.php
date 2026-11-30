@@ -68,16 +68,22 @@ enum SystemRole: string
                 Permission::EstablishmentView, Permission::TeamView,
                 Permission::FloorView, Permission::FloorManage, Permission::TablesOperate, Permission::QrManage,
                 Permission::CatalogView, Permission::ProductsToggleAvailability,
+                Permission::OrdersView, Permission::OrdersToggleAcceptance,
             ],
             self::Waiter => [
                 Permission::EstablishmentView, Permission::FloorView, Permission::TablesOperate,
-                Permission::CatalogView, Permission::ProductsToggleAvailability,
+                Permission::CatalogView, Permission::ProductsToggleAvailability, Permission::OrdersView,
             ],
-            self::Cashier => [Permission::EstablishmentView, Permission::FloorView, Permission::TablesOperate, Permission::CatalogView],
+            self::Cashier => [
+                Permission::EstablishmentView, Permission::FloorView, Permission::TablesOperate, Permission::CatalogView, Permission::OrdersView,
+            ],
             self::Auditor => [
                 Permission::EstablishmentView, Permission::TeamView, Permission::AuditView, Permission::FloorView, Permission::CatalogView,
+                Permission::OrdersView,
             ],
-            self::Kitchen, self::Bar => [Permission::EstablishmentView, Permission::CatalogView, Permission::ProductsToggleAvailability],
+            self::Kitchen, self::Bar => [
+                Permission::EstablishmentView, Permission::CatalogView, Permission::ProductsToggleAvailability, Permission::OrdersView,
+            ],
             self::StockManager => [
                 Permission::EstablishmentView, Permission::CatalogView, Permission::CatalogManage, Permission::ProductsToggleAvailability,
             ],

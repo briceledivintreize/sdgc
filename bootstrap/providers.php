@@ -7,6 +7,7 @@ use App\Modules\Catalog\Providers\CatalogServiceProvider;
 use App\Modules\Establishments\Providers\EstablishmentsServiceProvider;
 use App\Modules\FloorManagement\Providers\FloorManagementServiceProvider;
 use App\Modules\IdentityAccess\Providers\IdentityAccessServiceProvider;
+use App\Modules\Ordering\Providers\OrderingServiceProvider;
 use App\Modules\PricingTaxes\Providers\PricingTaxesServiceProvider;
 use App\Modules\QrAccess\Providers\QrAccessServiceProvider;
 use App\Modules\Tenancy\Providers\TenancyServiceProvider;
@@ -22,4 +23,5 @@ return [
     QrAccessServiceProvider::class,
     PricingTaxesServiceProvider::class,
     CatalogServiceProvider::class,
+    OrderingServiceProvider::class,
 ];

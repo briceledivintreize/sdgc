@@ -89,15 +89,16 @@
 
 ## Phase 4 — Commandes
 
-**Contenu**
-- Catalogue public mis en cache et léger.
-- Interface client : menu, recherche, détail, options, panier persistant, confirmation avec clé d'idempotence, page de suivi.
-- `SubmitOrder` (§7.1 de l'architecture) : recalcul serveur, copies figées, numérotation, historique.
-- Machines à états des commandes et des lignes.
-- `sync_events` utilisé comme journal d'événements.
+**Contenu** — *réalisé le 30/11/2026, règles R66 à R85 dans [08-commandes.md](08-commandes.md)*
+- [x] Menu public mis en cache par version du catalogue ; disponibilité recalculée à chaque requête.
+- [x] Interface client : menu, recherche, détail, options, panier persistant, devis du serveur, confirmation avec clé d'idempotence, page de suivi, « mes commandes ».
+- [x] `SubmitOrder` : recalcul serveur, copies figées, numérotation par journée d'exploitation, session de table ouverte automatiquement, historique.
+- [x] Machines à états des commandes et des lignes : transitions définies et testées, utilisées à partir de la Phase 5.
+- [x] `sync_events` utilisé comme journal d'événements (`OrderSubmitted`, dans la même transaction).
+- [x] Ouverture et suspension des commandes ; liste des commandes du jour pour le personnel (lecture seule).
 
-**Livrable** : un client passe une commande complète depuis son téléphone.
-**Tests** : scénarios 1, 6 (produit devenu indisponible), 7 (double clic → une seule commande) ; prix modifié par le client → ignoré ; totaux, taxes, arrondis ; numérotation concurrente.
+**Livrable** : un client passe une commande complète depuis son téléphone. **Atteint**, vérifié par `tests/e2e/phase4-orders.spec.ts` en mobile et en tablette.
+**Tests** : scénarios 1, 6 (produit devenu indisponible), 7 (double clic et réponse perdue → une seule commande) ; prix modifié par le client → ignoré ; totaux, taxes, arrondis ; numérotation et bascule de journée.
 
 ## Phase 5 — Opérations temps réel
 

@@ -35,6 +35,7 @@ function establishmentRoutes(): array
         ['GET', '/audit-logs'],
         ['GET', '/settings'],
         ['PATCH', '/settings'],
+        ['PUT', '/order-acceptance'],
         // Phase 2 — salle et QR Codes
         ['GET', '/areas'],
         ['POST', '/areas'],
@@ -77,6 +78,9 @@ function establishmentRoutes(): array
         ['PUT', "/products/{$uuid}/options/{$uuid}/availability"],
         ['POST', "/products/{$uuid}/image"],
         ['DELETE', "/products/{$uuid}/image"],
+        // Phase 4 — commandes
+        ['GET', '/orders'],
+        ['GET', "/orders/{$uuid}"],
     ];
 }
 

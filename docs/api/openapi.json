@@ -1767,11 +1767,35 @@
                                                     "required": [
                                                         "prices_include_tax"
                                                     ]
+                                                },
+                                                "orders": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "require_customer_name": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "require_customer_phone": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "allow_notes": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "business_day_cutoff": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "require_customer_name",
+                                                        "require_customer_phone",
+                                                        "allow_notes",
+                                                        "business_day_cutoff"
+                                                    ]
                                                 }
                                             },
                                             "required": [
                                                 "tables",
-                                                "pricing"
+                                                "pricing",
+                                                "orders"
                                             ]
                                         }
                                     },
@@ -1833,6 +1857,24 @@
                                                 "type": "boolean"
                                             }
                                         }
+                                    },
+                                    "orders": {
+                                        "type": "object",
+                                        "properties": {
+                                            "require_customer_name": {
+                                                "type": "boolean"
+                                            },
+                                            "require_customer_phone": {
+                                                "type": "boolean"
+                                            },
+                                            "allow_notes": {
+                                                "type": "boolean"
+                                            },
+                                            "business_day_cutoff": {
+                                                "type": "string",
+                                                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -1854,10 +1896,7 @@
                                                     "type": "object",
                                                     "properties": {
                                                         "allow_shared_sessions": {
-                                                            "type": [
-                                                                "string",
-                                                                "boolean"
-                                                            ]
+                                                            "type": "boolean"
                                                         },
                                                         "status_after_close": {
                                                             "anyOf": [
@@ -1885,20 +1924,54 @@
                                                     "type": "object",
                                                     "properties": {
                                                         "prices_include_tax": {
-                                                            "type": [
-                                                                "string",
-                                                                "boolean"
-                                                            ]
+                                                            "type": "boolean"
                                                         }
                                                     },
                                                     "required": [
                                                         "prices_include_tax"
                                                     ]
+                                                },
+                                                "orders": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "require_customer_name": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "require_customer_phone": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "allow_notes": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "business_day_cutoff": {
+                                                            "anyOf": [
+                                                                {
+                                                                    "type": "string"
+                                                                },
+                                                                {
+                                                                    "type": "null"
+                                                                },
+                                                                {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "05:00"
+                                                                    ]
+                                                                }
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "require_customer_name",
+                                                        "require_customer_phone",
+                                                        "allow_notes",
+                                                        "business_day_cutoff"
+                                                    ]
                                                 }
                                             },
                                             "required": [
                                                 "tables",
-                                                "pricing"
+                                                "pricing",
+                                                "orders"
                                             ]
                                         }
                                     },
@@ -2171,6 +2244,688 @@
                 "responses": {
                     "204": {
                         "description": "No content"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/establishments/{establishment}/orders": {
+            "get": {
+                "operationId": "v1.establishments.orders.index",
+                "tags": [
+                    "Order"
+                ],
+                "parameters": [
+                    {
+                        "name": "establishment",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "business_date",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "submitted",
+                                "accepted",
+                                "rejected",
+                                "cancelled",
+                                "on_hold",
+                                "in_preparation",
+                                "partially_ready",
+                                "ready",
+                                "out_for_delivery",
+                                "partially_delivered",
+                                "delivered",
+                                "closed"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "number": {
+                                                        "type": "string"
+                                                    },
+                                                    "business_date": {
+                                                        "type": "string"
+                                                    },
+                                                    "status": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "submitted",
+                                                            "accepted",
+                                                            "rejected",
+                                                            "cancelled",
+                                                            "on_hold",
+                                                            "in_preparation",
+                                                            "partially_ready",
+                                                            "ready",
+                                                            "out_for_delivery",
+                                                            "partially_delivered",
+                                                            "delivered",
+                                                            "closed"
+                                                        ]
+                                                    },
+                                                    "table": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "area": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "name",
+                                                            "area"
+                                                        ]
+                                                    },
+                                                    "items_count": {
+                                                        "type": "integer"
+                                                    },
+                                                    "total": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "amount": {
+                                                                "type": "integer"
+                                                            },
+                                                            "currency": {
+                                                                "type": "string"
+                                                            },
+                                                            "decimal": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "amount",
+                                                            "currency",
+                                                            "decimal"
+                                                        ]
+                                                    },
+                                                    "customer_name": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "is_test": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "submitted_at": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "number",
+                                                    "business_date",
+                                                    "status",
+                                                    "table",
+                                                    "items_count",
+                                                    "total",
+                                                    "customer_name",
+                                                    "is_test",
+                                                    "submitted_at"
+                                                ]
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "business_date": {
+                                                    "type": "string"
+                                                },
+                                                "today": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "business_date",
+                                                "today"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/establishments/{establishment}/orders/{order}": {
+            "get": {
+                "operationId": "v1.establishments.orders.show",
+                "tags": [
+                    "Order"
+                ],
+                "parameters": [
+                    {
+                        "name": "establishment",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "order",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "number": {
+                                                    "type": "string"
+                                                },
+                                                "business_date": {
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "submitted",
+                                                        "accepted",
+                                                        "rejected",
+                                                        "cancelled",
+                                                        "on_hold",
+                                                        "in_preparation",
+                                                        "partially_ready",
+                                                        "ready",
+                                                        "out_for_delivery",
+                                                        "partially_delivered",
+                                                        "delivered",
+                                                        "closed"
+                                                    ]
+                                                },
+                                                "table": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "name": {
+                                                            "type": "string"
+                                                        },
+                                                        "area": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "name",
+                                                        "area"
+                                                    ]
+                                                },
+                                                "items_count": {
+                                                    "type": "integer"
+                                                },
+                                                "total": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "amount": {
+                                                            "type": "integer"
+                                                        },
+                                                        "currency": {
+                                                            "type": "string"
+                                                        },
+                                                        "decimal": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "amount",
+                                                        "currency",
+                                                        "decimal"
+                                                    ]
+                                                },
+                                                "customer_name": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "is_test": {
+                                                    "type": "boolean"
+                                                },
+                                                "submitted_at": {
+                                                    "type": "string"
+                                                },
+                                                "table_session_id": {
+                                                    "type": "string"
+                                                },
+                                                "items": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "product_id": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "name": {
+                                                                "type": "object",
+                                                                "additionalProperties": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "quantity": {
+                                                                "type": "integer"
+                                                            },
+                                                            "unit_price": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "amount": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "currency": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "decimal": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "amount",
+                                                                    "currency",
+                                                                    "decimal"
+                                                                ]
+                                                            },
+                                                            "options": {
+                                                                "type": "array",
+                                                                "items": {}
+                                                            },
+                                                            "note": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "line_total": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "amount": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "currency": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "decimal": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "amount",
+                                                                    "currency",
+                                                                    "decimal"
+                                                                ]
+                                                            },
+                                                            "line_tax": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "amount": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "currency": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "decimal": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "amount",
+                                                                    "currency",
+                                                                    "decimal"
+                                                                ]
+                                                            },
+                                                            "status": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "pending",
+                                                                    "in_preparation",
+                                                                    "ready",
+                                                                    "delivered",
+                                                                    "cancelled"
+                                                                ]
+                                                            },
+                                                            "tax_rate_basis_points": {
+                                                                "type": "integer"
+                                                            },
+                                                            "preparation_station_id": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "product_id",
+                                                            "name",
+                                                            "quantity",
+                                                            "unit_price",
+                                                            "options",
+                                                            "note",
+                                                            "line_total",
+                                                            "line_tax",
+                                                            "status",
+                                                            "tax_rate_basis_points",
+                                                            "preparation_station_id"
+                                                        ]
+                                                    }
+                                                },
+                                                "subtotal": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "amount": {
+                                                            "type": "integer"
+                                                        },
+                                                        "currency": {
+                                                            "type": "string"
+                                                        },
+                                                        "decimal": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "amount",
+                                                        "currency",
+                                                        "decimal"
+                                                    ]
+                                                },
+                                                "tax_total": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "amount": {
+                                                            "type": "integer"
+                                                        },
+                                                        "currency": {
+                                                            "type": "string"
+                                                        },
+                                                        "decimal": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "amount",
+                                                        "currency",
+                                                        "decimal"
+                                                    ]
+                                                },
+                                                "discount_total": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "amount": {
+                                                            "type": "integer"
+                                                        },
+                                                        "currency": {
+                                                            "type": "string"
+                                                        },
+                                                        "decimal": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "amount",
+                                                        "currency",
+                                                        "decimal"
+                                                    ]
+                                                },
+                                                "fees_total": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "amount": {
+                                                            "type": "integer"
+                                                        },
+                                                        "currency": {
+                                                            "type": "string"
+                                                        },
+                                                        "decimal": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "amount",
+                                                        "currency",
+                                                        "decimal"
+                                                    ]
+                                                },
+                                                "currency": {
+                                                    "type": "string"
+                                                },
+                                                "prices_include_tax": {
+                                                    "type": "boolean"
+                                                },
+                                                "customer_phone": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "customer_note": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "catalog_version": {
+                                                    "type": "integer"
+                                                },
+                                                "history": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "from_status": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "to_status": {
+                                                                "type": "string"
+                                                            },
+                                                            "actor_type": {
+                                                                "type": "string"
+                                                            },
+                                                            "changed_by": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "reason": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "created_at": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "from_status",
+                                                            "to_status",
+                                                            "actor_type",
+                                                            "changed_by",
+                                                            "reason",
+                                                            "created_at"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "number",
+                                                "business_date",
+                                                "status",
+                                                "table",
+                                                "items_count",
+                                                "total",
+                                                "customer_name",
+                                                "is_test",
+                                                "submitted_at",
+                                                "table_session_id",
+                                                "items",
+                                                "subtotal",
+                                                "tax_total",
+                                                "discount_total",
+                                                "fees_total",
+                                                "currency",
+                                                "prices_include_tax",
+                                                "customer_phone",
+                                                "customer_note",
+                                                "catalog_version",
+                                                "history"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/establishments/{establishment}/order-acceptance": {
+            "put": {
+                "operationId": "v1.establishments.order-acceptance",
+                "tags": [
+                    "OrderAcceptance"
+                ],
+                "parameters": [
+                    {
+                        "name": "establishment",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "status": {
+                                        "$ref": "#/components/schemas/OrderAcceptanceStatus"
+                                    }
+                                },
+                                "required": [
+                                    "status"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`EstablishmentResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/EstablishmentResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "403": {
                         "$ref": "#/components/responses/AuthorizationException"
@@ -4142,6 +4897,1128 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/public/menu": {
+            "get": {
+                "operationId": "v1.public.menu",
+                "tags": [
+                    "PublicMenu"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "establishment": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "name": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "currency": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "locale": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "name",
+                                                                "currency",
+                                                                "locale"
+                                                            ]
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "table": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "name": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "label": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "area": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "name",
+                                                                "label",
+                                                                "area"
+                                                            ]
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "mode": {
+                                                    "anyOf": [
+                                                        {},
+                                                        {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                "test",
+                                                                "production"
+                                                            ]
+                                                        }
+                                                    ]
+                                                },
+                                                "ordering": {
+                                                    "description": "R69 : le menu reste consultable quand les commandes sont suspendues.",
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "available": {
+                                                                    "type": "boolean"
+                                                                },
+                                                                "reason": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ],
+                                                                    "enum": [
+                                                                        "orders_paused",
+                                                                        "table_unavailable",
+                                                                        null
+                                                                    ]
+                                                                },
+                                                                "allow_notes": {
+                                                                    "type": "boolean"
+                                                                },
+                                                                "require_customer_name": {
+                                                                    "type": "boolean"
+                                                                },
+                                                                "require_customer_phone": {
+                                                                    "type": "boolean"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "available",
+                                                                "reason",
+                                                                "allow_notes",
+                                                                "require_customer_name",
+                                                                "require_customer_phone"
+                                                            ]
+                                                        },
+                                                        {}
+                                                    ]
+                                                },
+                                                "prices_include_tax": {
+                                                    "anyOf": [
+                                                        {
+                                                            "type": "boolean"
+                                                        },
+                                                        {}
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "establishment",
+                                                "table",
+                                                "mode",
+                                                "ordering",
+                                                "prices_include_tax"
+                                            ],
+                                            "additionalProperties": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Cache-Control": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "no-store"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/public/orders/quote": {
+            "post": {
+                "operationId": "v1.public.orders.quote",
+                "summary": "POST /public/orders/quote \u2014 devis du panier par le serveur, sans rien enregistrer\n(\u00a74.4 : taxes et total affich\u00e9s avant confirmation)",
+                "tags": [
+                    "PublicOrder"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "items": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "product_id": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "quantity": {
+                                                    "type": "integer",
+                                                    "minimum": 1,
+                                                    "maximum": 999
+                                                },
+                                                "option_ids": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string",
+                                                        "format": "uuid"
+                                                    },
+                                                    "maxItems": 50
+                                                },
+                                                "note": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "maxLength": 200
+                                                }
+                                            },
+                                            "required": [
+                                                "product_id",
+                                                "quantity"
+                                            ]
+                                        },
+                                        "minItems": 1,
+                                        "maxItems": 50
+                                    }
+                                },
+                                "required": [
+                                    "items"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "items": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "subtotal": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "amount": {
+                                                            "type": "number"
+                                                        },
+                                                        "currency": {
+                                                            "type": "string"
+                                                        },
+                                                        "decimal": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "amount",
+                                                        "currency",
+                                                        "decimal"
+                                                    ]
+                                                },
+                                                "tax_total": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "amount": {
+                                                            "type": "number"
+                                                        },
+                                                        "currency": {
+                                                            "type": "string"
+                                                        },
+                                                        "decimal": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "amount",
+                                                        "currency",
+                                                        "decimal"
+                                                    ]
+                                                },
+                                                "discount_total": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "amount": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "currency": {
+                                                            "type": "string"
+                                                        },
+                                                        "decimal": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "amount",
+                                                        "currency",
+                                                        "decimal"
+                                                    ]
+                                                },
+                                                "fees_total": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "amount": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "currency": {
+                                                            "type": "string"
+                                                        },
+                                                        "decimal": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "amount",
+                                                        "currency",
+                                                        "decimal"
+                                                    ]
+                                                },
+                                                "total": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "amount": {
+                                                            "type": "number"
+                                                        },
+                                                        "currency": {
+                                                            "type": "string"
+                                                        },
+                                                        "decimal": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "amount",
+                                                        "currency",
+                                                        "decimal"
+                                                    ]
+                                                },
+                                                "currency": {
+                                                    "type": "string"
+                                                },
+                                                "prices_include_tax": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "items",
+                                                "subtotal",
+                                                "tax_total",
+                                                "discount_total",
+                                                "fees_total",
+                                                "total",
+                                                "currency",
+                                                "prices_include_tax"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Cache-Control": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "no-store"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/public/orders": {
+            "post": {
+                "operationId": "v1.public.orders.store",
+                "summary": "POST /public/orders \u2014 session client obligatoire, en-t\u00eate Idempotency-Key (UUID)",
+                "tags": [
+                    "PublicOrder"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "items": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "product_id": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "quantity": {
+                                                    "type": "integer",
+                                                    "minimum": 1,
+                                                    "maximum": 999
+                                                },
+                                                "option_ids": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string",
+                                                        "format": "uuid"
+                                                    },
+                                                    "maxItems": 50
+                                                },
+                                                "note": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "maxLength": 200
+                                                }
+                                            },
+                                            "required": [
+                                                "product_id",
+                                                "quantity"
+                                            ]
+                                        },
+                                        "minItems": 1,
+                                        "maxItems": 50
+                                    },
+                                    "customer_name": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 80
+                                    },
+                                    "customer_phone": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 30
+                                    },
+                                    "customer_note": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 300
+                                    }
+                                },
+                                "required": [
+                                    "items"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/public/my-orders": {
+            "get": {
+                "operationId": "v1.public.orders.mine",
+                "summary": "GET /public/my-orders \u2014 commandes de la session client courante (R83)",
+                "tags": [
+                    "PublicOrder"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "number": {
+                                                        "type": "string"
+                                                    },
+                                                    "status": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                            "submitted",
+                                                            "accepted",
+                                                            "rejected",
+                                                            "cancelled",
+                                                            "on_hold",
+                                                            "in_preparation",
+                                                            "partially_ready",
+                                                            "ready",
+                                                            "out_for_delivery",
+                                                            "partially_delivered",
+                                                            "delivered",
+                                                            "closed"
+                                                        ]
+                                                    },
+                                                    "table": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "items": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "name": {
+                                                                    "type": "object",
+                                                                    "additionalProperties": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "quantity": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "unit_price": {
+                                                                    "type": "object",
+                                                                    "properties": {
+                                                                        "amount": {
+                                                                            "type": "integer"
+                                                                        },
+                                                                        "currency": {
+                                                                            "type": "string"
+                                                                        },
+                                                                        "decimal": {
+                                                                            "type": "string"
+                                                                        }
+                                                                    },
+                                                                    "required": [
+                                                                        "amount",
+                                                                        "currency",
+                                                                        "decimal"
+                                                                    ]
+                                                                },
+                                                                "options": {
+                                                                    "type": "array",
+                                                                    "items": {}
+                                                                },
+                                                                "note": {
+                                                                    "type": [
+                                                                        "string",
+                                                                        "null"
+                                                                    ]
+                                                                },
+                                                                "line_total": {
+                                                                    "type": "object",
+                                                                    "properties": {
+                                                                        "amount": {
+                                                                            "type": "integer"
+                                                                        },
+                                                                        "currency": {
+                                                                            "type": "string"
+                                                                        },
+                                                                        "decimal": {
+                                                                            "type": "string"
+                                                                        }
+                                                                    },
+                                                                    "required": [
+                                                                        "amount",
+                                                                        "currency",
+                                                                        "decimal"
+                                                                    ]
+                                                                },
+                                                                "line_tax": {
+                                                                    "type": "object",
+                                                                    "properties": {
+                                                                        "amount": {
+                                                                            "type": "integer"
+                                                                        },
+                                                                        "currency": {
+                                                                            "type": "string"
+                                                                        },
+                                                                        "decimal": {
+                                                                            "type": "string"
+                                                                        }
+                                                                    },
+                                                                    "required": [
+                                                                        "amount",
+                                                                        "currency",
+                                                                        "decimal"
+                                                                    ]
+                                                                },
+                                                                "status": {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "pending",
+                                                                        "in_preparation",
+                                                                        "ready",
+                                                                        "delivered",
+                                                                        "cancelled"
+                                                                    ]
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "name",
+                                                                "quantity",
+                                                                "unit_price",
+                                                                "options",
+                                                                "note",
+                                                                "line_total",
+                                                                "line_tax",
+                                                                "status"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "subtotal": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "amount": {
+                                                                "type": "integer"
+                                                            },
+                                                            "currency": {
+                                                                "type": "string"
+                                                            },
+                                                            "decimal": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "amount",
+                                                            "currency",
+                                                            "decimal"
+                                                        ]
+                                                    },
+                                                    "tax_total": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "amount": {
+                                                                "type": "integer"
+                                                            },
+                                                            "currency": {
+                                                                "type": "string"
+                                                            },
+                                                            "decimal": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "amount",
+                                                            "currency",
+                                                            "decimal"
+                                                        ]
+                                                    },
+                                                    "discount_total": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "amount": {
+                                                                "type": "integer"
+                                                            },
+                                                            "currency": {
+                                                                "type": "string"
+                                                            },
+                                                            "decimal": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "amount",
+                                                            "currency",
+                                                            "decimal"
+                                                        ]
+                                                    },
+                                                    "fees_total": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "amount": {
+                                                                "type": "integer"
+                                                            },
+                                                            "currency": {
+                                                                "type": "string"
+                                                            },
+                                                            "decimal": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "amount",
+                                                            "currency",
+                                                            "decimal"
+                                                        ]
+                                                    },
+                                                    "total": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "amount": {
+                                                                "type": "integer"
+                                                            },
+                                                            "currency": {
+                                                                "type": "string"
+                                                            },
+                                                            "decimal": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "amount",
+                                                            "currency",
+                                                            "decimal"
+                                                        ]
+                                                    },
+                                                    "currency": {
+                                                        "type": "string"
+                                                    },
+                                                    "prices_include_tax": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "customer_note": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "is_test": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "submitted_at": {
+                                                        "type": "string"
+                                                    },
+                                                    "tracking_token": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "number",
+                                                    "status",
+                                                    "table",
+                                                    "items",
+                                                    "subtotal",
+                                                    "tax_total",
+                                                    "discount_total",
+                                                    "fees_total",
+                                                    "total",
+                                                    "currency",
+                                                    "prices_include_tax",
+                                                    "customer_note",
+                                                    "is_test",
+                                                    "submitted_at",
+                                                    "tracking_token"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Cache-Control": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "no-store"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/public/orders/{trackingToken}": {
+            "get": {
+                "operationId": "v1.public.orders.show",
+                "summary": "GET /public/orders/{trackingToken} \u2014 le jeton secret suffit (R83)",
+                "tags": [
+                    "PublicOrder"
+                ],
+                "parameters": [
+                    {
+                        "name": "trackingToken",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "number": {
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "submitted",
+                                                        "accepted",
+                                                        "rejected",
+                                                        "cancelled",
+                                                        "on_hold",
+                                                        "in_preparation",
+                                                        "partially_ready",
+                                                        "ready",
+                                                        "out_for_delivery",
+                                                        "partially_delivered",
+                                                        "delivered",
+                                                        "closed"
+                                                    ]
+                                                },
+                                                "table": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "items": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "name": {
+                                                                "type": "object",
+                                                                "additionalProperties": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "quantity": {
+                                                                "type": "integer"
+                                                            },
+                                                            "unit_price": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "amount": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "currency": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "decimal": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "amount",
+                                                                    "currency",
+                                                                    "decimal"
+                                                                ]
+                                                            },
+                                                            "options": {
+                                                                "type": "array",
+                                                                "items": {}
+                                                            },
+                                                            "note": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "line_total": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "amount": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "currency": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "decimal": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "amount",
+                                                                    "currency",
+                                                                    "decimal"
+                                                                ]
+                                                            },
+                                                            "line_tax": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "amount": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "currency": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "decimal": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "amount",
+                                                                    "currency",
+                                                                    "decimal"
+                                                                ]
+                                                            },
+                                                            "status": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                    "pending",
+                                                                    "in_preparation",
+                                                                    "ready",
+                                                                    "delivered",
+                                                                    "cancelled"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "name",
+                                                            "quantity",
+                                                            "unit_price",
+                                                            "options",
+                                                            "note",
+                                                            "line_total",
+                                                            "line_tax",
+                                                            "status"
+                                                        ]
+                                                    }
+                                                },
+                                                "subtotal": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "amount": {
+                                                            "type": "integer"
+                                                        },
+                                                        "currency": {
+                                                            "type": "string"
+                                                        },
+                                                        "decimal": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "amount",
+                                                        "currency",
+                                                        "decimal"
+                                                    ]
+                                                },
+                                                "tax_total": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "amount": {
+                                                            "type": "integer"
+                                                        },
+                                                        "currency": {
+                                                            "type": "string"
+                                                        },
+                                                        "decimal": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "amount",
+                                                        "currency",
+                                                        "decimal"
+                                                    ]
+                                                },
+                                                "discount_total": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "amount": {
+                                                            "type": "integer"
+                                                        },
+                                                        "currency": {
+                                                            "type": "string"
+                                                        },
+                                                        "decimal": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "amount",
+                                                        "currency",
+                                                        "decimal"
+                                                    ]
+                                                },
+                                                "fees_total": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "amount": {
+                                                            "type": "integer"
+                                                        },
+                                                        "currency": {
+                                                            "type": "string"
+                                                        },
+                                                        "decimal": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "amount",
+                                                        "currency",
+                                                        "decimal"
+                                                    ]
+                                                },
+                                                "total": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "amount": {
+                                                            "type": "integer"
+                                                        },
+                                                        "currency": {
+                                                            "type": "string"
+                                                        },
+                                                        "decimal": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "amount",
+                                                        "currency",
+                                                        "decimal"
+                                                    ]
+                                                },
+                                                "currency": {
+                                                    "type": "string"
+                                                },
+                                                "prices_include_tax": {
+                                                    "type": "boolean"
+                                                },
+                                                "customer_note": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "is_test": {
+                                                    "type": "boolean"
+                                                },
+                                                "submitted_at": {
+                                                    "type": "string"
+                                                },
+                                                "tracking_token": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "number",
+                                                "status",
+                                                "table",
+                                                "items",
+                                                "subtotal",
+                                                "tax_total",
+                                                "discount_total",
+                                                "fees_total",
+                                                "total",
+                                                "currency",
+                                                "prices_include_tax",
+                                                "customer_note",
+                                                "is_test",
+                                                "submitted_at",
+                                                "tracking_token"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Cache-Control": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "no-store"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
                     }
                 }
             }
@@ -6815,6 +8692,15 @@
                 ],
                 "title": "MemberStatus"
             },
+            "OrderAcceptanceStatus": {
+                "type": "string",
+                "description": "Un nouvel \u00e9tablissement a ses commandes suspendues (r\u00e8gle R7).\n",
+                "enum": [
+                    "open",
+                    "paused"
+                ],
+                "title": "OrderAcceptanceStatus"
+            },
             "QrKind": {
                 "type": "string",
                 "description": "R33 : QR de production (imprim\u00e9 sur la table) et QR de test, clairement distingu\u00e9s.\n",
@@ -7008,6 +8894,25 @@
                     }
                 }
             },
+            "NotFoundHttpException": {
+                "description": "Not found",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "description": "Error overview."
+                                }
+                            },
+                            "required": [
+                                "message"
+                            ]
+                        }
+                    }
+                }
+            },
             "AuthorizationException": {
                 "description": "Authorization error",
                 "content": {
@@ -7028,25 +8933,6 @@
                 }
             },
             "ModelNotFoundException": {
-                "description": "Not found",
-                "content": {
-                    "application/json": {
-                        "schema": {
-                            "type": "object",
-                            "properties": {
-                                "message": {
-                                    "type": "string",
-                                    "description": "Error overview."
-                                }
-                            },
-                            "required": [
-                                "message"
-                            ]
-                        }
-                    }
-                }
-            },
-            "NotFoundHttpException": {
                 "description": "Not found",
                 "content": {
                     "application/json": {

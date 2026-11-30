@@ -164,6 +164,17 @@ final readonly class Money implements JsonSerializable
         return $formatted === false ? $this->toDecimalString().' '.$this->currency->code : $formatted;
     }
 
+    /**
+     * Forme exposée par l'API : entier en unité mineure, plus sa forme décimale
+     * pour l'affichage (le navigateur ne calcule jamais).
+     *
+     * @return array{amount: int, currency: string, decimal: string}
+     */
+    public function toApi(): array
+    {
+        return ['amount' => $this->amount, 'currency' => $this->currency->code, 'decimal' => $this->toDecimalString()];
+    }
+
     /** @return array{amount: int, currency: string} */
     public function jsonSerialize(): array
     {

@@ -7,10 +7,13 @@ namespace App\Modules\FloorManagement\Services;
 use App\Modules\FloorManagement\Contracts\TableDirectory;
 use App\Modules\FloorManagement\Contracts\TableSessions;
 use App\Modules\FloorManagement\Data\TableData;
+use App\Modules\FloorManagement\Events\TableSessionOpened;
 use App\Modules\FloorManagement\Models\Area;
 use App\Modules\FloorManagement\Models\ServiceTable;
 use App\Modules\FloorManagement\Models\TableSession;
+use App\Modules\FloorManagement\States\TableStatus;
 use App\Support\Collections\Ids;
+use App\Support\Errors\BusinessRuleViolation;
 use App\Support\Tenancy\TenantContext;
 
 final readonly class EloquentTableDirectory implements TableDirectory, TableSessions
@@ -43,6 +46,34 @@ final readonly class EloquentTableDirectory implements TableDirectory, TableSess
         return $areaIds === [] ? [] : Ids::of(Area::query()->whereIn('id', $areaIds)->pluck('id'));
     }
 
+    public function findMany(array $tableIds): array
+    {
+        if ($tableIds === []) {
+            return [];
+        }
+
+        $tables = ServiceTable::query()->whereIn('id', array_values(array_unique($tableIds)))->get();
+        $areas = Area::query()->whereIn('id', $tables->pluck('area_id')->unique()->all())->pluck('name', 'id');
+        $result = [];
+
+        foreach ($tables as $table) {
+            $areaName = $areas[$table->area_id] ?? '';
+            $result[$table->id] = new TableData(
+                $table->id,
+                $table->organization_id,
+                $table->establishment_id,
+                $table->area_id,
+                is_string($areaName) ? $areaName : '',
+                $table->display_name,
+                $table->table_type->value,
+                $table->status->value,
+                $table->table_type->printLabel(),
+            );
+        }
+
+        return $result;
+    }
+
     public function currentOpenSessionId(string $tableId): ?string
     {
         // Appelé depuis le parcours public : l'identifiant de table vient d'un jeton QR vérifié.
@@ -53,6 +84,41 @@ final readonly class EloquentTableDirectory implements TableDirectory, TableSess
             ->pluck('id'));
 
         return $ids->count() === 1 ? (string) $ids->first() : null;
+    }
+
+    public function ensureOpenForOrder(string $tableId, ?string $preferredSessionId): string
+    {
+        // Verrou sur la table : deux commandes simultanées n'ouvrent pas deux sessions.
+        $table = ServiceTable::query()->lockForUpdate()->findOrFail($tableId);
+
+        if ($table->status === TableStatus::OutOfService) {
+            throw new BusinessRuleViolation('table_unavailable', 'Cette table est momentanément indisponible. Adressez-vous au personnel.', 409);
+        }
+
+        $open = TableSession::query()->where('table_id', $table->id)->where('status', 'open')->orderBy('opened_at')->pluck('id');
+
+        if ($preferredSessionId !== null && $open->contains($preferredSessionId)) {
+            return $preferredSessionId;
+        }
+
+        if ($open->count() === 1) {
+            return (string) $open->first();
+        }
+
+        // Aucune session (ou plusieurs, sans moyen de choisir) : une session est ouverte pour ce groupe.
+        $session = TableSession::query()->create([
+            'table_id' => $table->id,
+            'opened_by' => null,
+            'status' => 'open',
+            'opened_at' => now(),
+        ]);
+
+        $table->status = TableStatus::Occupied;
+        $table->save();
+
+        event(new TableSessionOpened($session->id, $table->id, $session->establishment_id, $session->organization_id));
+
+        return $session->id;
     }
 
     private function toData(ServiceTable $table): TableData

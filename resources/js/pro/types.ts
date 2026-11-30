@@ -144,6 +144,12 @@ export interface QrCode {
 export interface EstablishmentSettings {
     tables: { allow_shared_sessions: boolean; status_after_close: 'available' | 'cleaning' };
     pricing: { prices_include_tax: boolean };
+    orders: {
+        require_customer_name: boolean;
+        require_customer_phone: boolean;
+        allow_notes: boolean;
+        business_day_cutoff: string;
+    };
 }
 
 export interface AuditEntry {
@@ -266,4 +272,60 @@ export interface ProductDetail extends ProductSummary {
     option_groups: ProductOptionGroup[];
     availability_windows: AvailabilityWindow[];
     area_ids: string[];
+}
+
+// --- Commandes (Phase 4, docs/08-commandes.md) -------------------------------
+
+export interface Money {
+    amount: number;
+    currency: string;
+    decimal: string;
+}
+
+export interface StaffOrderSummary {
+    id: string;
+    number: string;
+    business_date: string;
+    status: string;
+    table: { id: string; name: string; area: string } | null;
+    items_count: number;
+    total: Money;
+    customer_name: string | null;
+    is_test: boolean;
+    submitted_at: string;
+}
+
+export interface StaffOrder extends StaffOrderSummary {
+    table_session_id: string;
+    items: {
+        id: string;
+        product_id: string | null;
+        name: Translatable;
+        quantity: number;
+        unit_price: Money;
+        options: { group: Translatable; name: Translatable; price_delta: Money }[];
+        note: string | null;
+        line_total: Money;
+        line_tax: Money;
+        status: string;
+        tax_rate_basis_points: number;
+        preparation_station_id: string | null;
+    }[];
+    subtotal: Money;
+    tax_total: Money;
+    discount_total: Money;
+    fees_total: Money;
+    currency: string;
+    prices_include_tax: boolean;
+    customer_phone: string | null;
+    customer_note: string | null;
+    catalog_version: number;
+    history: {
+        from_status: string | null;
+        to_status: string;
+        actor_type: 'customer' | 'staff' | 'system';
+        changed_by: string | null;
+        reason: string | null;
+        created_at: string;
+    }[];
 }

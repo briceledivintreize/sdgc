@@ -13,9 +13,10 @@ SaaS multi-établissements. Le client scanne le QR Code de sa table, commande de
 | 1 — Identité et multi-tenancy | **Terminée** : comptes du personnel, établissements, équipe, rôles et permissions, invitations, journal d'audit, isolation entre établissements |
 | 2 — Espaces, tables et QR Codes | **Terminée** : zones, tables, sessions de table, QR Codes (production et test, rotation, révocation, SVG/PNG, planche PDF), accès client par QR |
 | 3 — Catalogue | **Terminée** : catégories, produits, options et suppléments, disponibilités (horaires, zones, épuisé), postes de préparation, taxes (TTC/HT), photos optimisées |
-| 4 — Commandes | À venir |
+| 4 — Commandes | **Terminée** : menu public, panier, devis et confirmation calculés par le serveur, idempotence (double envoi → une seule commande), numérotation par journée, suivi de commande, liste du personnel |
+| 5 — Opérations temps réel | À venir |
 
-Le menu se gère dans l'espace pro, mais n'est pas encore visible des clients, et la commande n'existe pas encore (Phase 4). Le client qui scanne voit son établissement et sa table, et l'écran lui indique que la commande en ligne n'est pas ouverte (cahier §0.1 r.8). Les limites connues sont listées dans les documents `docs/05` à `docs/07`.
+Le client scanne le QR Code, consulte le menu, compose son panier et commande depuis son téléphone, puis suit sa commande. Le personnel ouvre ou suspend la prise de commandes et voit les commandes du jour. Les actions sur les commandes (accepter, préparer, servir) et le temps réel arrivent en Phase 5. D'ici là, les commandes restent « reçues » et les écrans s'actualisent toutes les 15 secondes, ce qui est indiqué à l'écran (cahier §0.1 r.8). Les limites connues sont listées dans les documents `docs/05` à `docs/08`.
 
 ## Stack
 

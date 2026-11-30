@@ -25,6 +25,7 @@ final class EstablishmentSettingsController extends Controller
     private const GROUP_PERMISSIONS = [
         'tables' => Permission::FloorManage,
         'pricing' => Permission::TaxesManage,
+        'orders' => Permission::EstablishmentUpdate,
     ];
 
     public function show(Request $request, EstablishmentDirectory $establishments): JsonResponse
@@ -46,6 +47,11 @@ final class EstablishmentSettingsController extends Controller
             'tables.status_after_close' => ['sometimes', Rule::in(EstablishmentSettings::STATUS_AFTER_CLOSE)],
             'pricing' => ['sometimes', 'array:prices_include_tax'],
             'pricing.prices_include_tax' => ['sometimes', 'boolean:strict'],
+            'orders' => ['sometimes', 'array:require_customer_name,require_customer_phone,allow_notes,business_day_cutoff'],
+            'orders.require_customer_name' => ['sometimes', 'boolean:strict'],
+            'orders.require_customer_phone' => ['sometimes', 'boolean:strict'],
+            'orders.allow_notes' => ['sometimes', 'boolean:strict'],
+            'orders.business_day_cutoff' => ['sometimes', 'string', 'regex:'.EstablishmentSettings::CUTOFF_PATTERN],
         ]);
 
         foreach (array_keys($data) as $group) {

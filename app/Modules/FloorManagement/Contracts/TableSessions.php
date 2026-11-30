@@ -4,12 +4,25 @@ declare(strict_types=1);
 
 namespace App\Modules\FloorManagement\Contracts;
 
+use App\Support\Errors\BusinessRuleViolation;
+
 interface TableSessions
 {
     /**
      * Session ouverte de la table, s'il y en a exactement une. Si le partage est
      * activé et que plusieurs sessions sont ouvertes, renvoie null : le
-     * rattachement se décidera à la commande (Phase 4).
+     * rattachement se décidera à la commande.
      */
     public function currentOpenSessionId(string $tableId): ?string;
+
+    /**
+     * R77 : session de table à laquelle rattacher une commande. À appeler DANS la
+     * transaction de la commande (verrou sur la table) :
+     *  - la session préférée (celle de la session client) si elle est encore ouverte ;
+     *  - sinon la seule session ouverte de la table ;
+     *  - sinon une nouvelle session est ouverte et la table passe « occupée ».
+     *
+     * @throws BusinessRuleViolation table hors service (table_unavailable)
+     */
+    public function ensureOpenForOrder(string $tableId, ?string $preferredSessionId): string;
 }

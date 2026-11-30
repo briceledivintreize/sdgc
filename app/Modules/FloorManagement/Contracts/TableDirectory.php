@@ -26,4 +26,12 @@ interface TableDirectory
      * @return list<string> zones de l'établissement du contexte parmi celles demandées
      */
     public function existingAreaIds(array $areaIds): array;
+
+    /**
+     * Tables du contexte tenant, en une requête (listes de commandes).
+     *
+     * @param  list<string>  $tableIds
+     * @return array<string, TableData> indexé par identifiant
+     */
+    public function findMany(array $tableIds): array;
 }

@@ -6,9 +6,11 @@ use App\Http\Controllers\Api\V1\SystemStatusController;
 use App\Modules\AuditSecurity\Http\Controllers\AuditLogController;
 use App\Modules\Catalog\Http\Controllers\CategoryController;
 use App\Modules\Catalog\Http\Controllers\ProductController;
+use App\Modules\Catalog\Http\Controllers\PublicMenuController;
 use App\Modules\Catalog\Http\Controllers\StationController;
 use App\Modules\Establishments\Http\Controllers\EstablishmentController;
 use App\Modules\Establishments\Http\Controllers\EstablishmentSettingsController;
+use App\Modules\Establishments\Http\Controllers\OrderAcceptanceController;
 use App\Modules\FloorManagement\Http\Controllers\AreaController;
 use App\Modules\FloorManagement\Http\Controllers\TableController;
 use App\Modules\FloorManagement\Http\Controllers\TableSessionController;
@@ -17,6 +19,8 @@ use App\Modules\IdentityAccess\Http\Controllers\InvitationController;
 use App\Modules\IdentityAccess\Http\Controllers\PublicInvitationController;
 use App\Modules\IdentityAccess\Http\Controllers\RoleController;
 use App\Modules\IdentityAccess\Http\Controllers\TeamController;
+use App\Modules\Ordering\Http\Controllers\OrderController;
+use App\Modules\Ordering\Http\Controllers\PublicOrderController;
 use App\Modules\PricingTaxes\Http\Controllers\TaxRuleController;
 use App\Modules\QrAccess\Http\Controllers\PublicQrController;
 use App\Modules\QrAccess\Http\Controllers\QrCodeController;
@@ -58,6 +62,21 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         Route::post('session', [PublicQrController::class, 'startSession'])->name('session');
     });
 
+    // Menu et commande du client (Phase 4) : session client obligatoire (cookie posé au scan).
+    Route::prefix('public')->name('public.')->group(function (): void {
+        Route::middleware('customer.session')->group(function (): void {
+            Route::get('menu', PublicMenuController::class)->name('menu');
+            Route::post('orders/quote', [PublicOrderController::class, 'quote'])->name('orders.quote');
+            Route::post('orders', [PublicOrderController::class, 'store'])
+                ->middleware('throttle:public-orders')->name('orders.store');
+            Route::get('my-orders', [PublicOrderController::class, 'mine'])->name('orders.mine');
+        });
+
+        // Suivi par jeton secret : utilisable même après expiration de la session client.
+        Route::get('orders/{trackingToken}', [PublicOrderController::class, 'show'])
+            ->where('trackingToken', '[A-Za-z0-9_-]{43}')->name('orders.show');
+    });
+
     // --- Personnel connecté -------------------------------------------------------
     Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('invitations/{token}/accept', [PublicInvitationController::class, 'accept'])
@@ -90,6 +109,7 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
 
                 Route::get('settings', [EstablishmentSettingsController::class, 'show'])->name('settings.show');
                 Route::patch('settings', [EstablishmentSettingsController::class, 'update'])->name('settings.update');
+                Route::put('order-acceptance', OrderAcceptanceController::class)->name('order-acceptance');
 
                 // --- Salle : zones, tables, sessions (Phase 2) ---
                 Route::get('areas', [AreaController::class, 'index'])->name('areas.index');
@@ -140,6 +160,10 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::put('products/{product}/options/{option}/availability', [ProductController::class, 'optionAvailability'])->name('products.options.availability');
                 Route::post('products/{product}/image', [ProductController::class, 'uploadImage'])->name('products.image.store');
                 Route::delete('products/{product}/image', [ProductController::class, 'deleteImage'])->name('products.image.destroy');
+
+                // --- Commandes (Phase 4 : lecture) ---
+                Route::get('orders', [OrderController::class, 'index'])->name('orders.index');
+                Route::get('orders/{order}', [OrderController::class, 'show'])->name('orders.show');
             });
     });
 });

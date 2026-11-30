@@ -18,9 +18,9 @@ use App\Modules\Establishments\Contracts\EstablishmentDirectory;
 use App\Modules\Establishments\Data\EstablishmentData;
 use App\Modules\IdentityAccess\Contracts\Permission;
 use App\Support\Money\Money;
+use Carbon\CarbonImmutable;
 use Closure;
 use DateTimeImmutable;
-use DateTimeZone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -297,7 +297,7 @@ final class ProductController extends Controller
 
     private static function now(EstablishmentData $establishment): DateTimeImmutable
     {
-        return new DateTimeImmutable('now', new DateTimeZone($establishment->timezone));
+        return CarbonImmutable::now($establishment->timezone);
     }
 
     private function establishment(EstablishmentDirectory $establishments): EstablishmentData

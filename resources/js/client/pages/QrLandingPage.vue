@@ -95,6 +95,15 @@ onMounted(arrive);
             >
                 {{ t('client.qr.ordersPaused') }}
             </p>
+
+            <!-- Le menu reste consultable même quand la commande est suspendue (R69). -->
+            <RouterLink
+                :to="{ name: 'menu', params: { token } }"
+                class="flex min-h-14 items-center justify-center rounded-2xl bg-teal-700 px-4 text-lg font-semibold text-white"
+                data-testid="see-menu"
+            >
+                {{ t('client.menu.seeMenu') }}
+            </RouterLink>
         </template>
     </section>
 </template>

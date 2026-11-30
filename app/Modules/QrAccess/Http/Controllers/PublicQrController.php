@@ -9,6 +9,7 @@ use App\Modules\Establishments\Data\EstablishmentData;
 use App\Modules\FloorManagement\Data\TableData;
 use App\Modules\QrAccess\Actions\ResolveQrToken;
 use App\Modules\QrAccess\Actions\StartCustomerSession;
+use App\Modules\QrAccess\Contracts\CustomerSessions;
 use App\Modules\QrAccess\Models\TableQrToken;
 use App\Modules\QrAccess\States\QrKind;
 use Illuminate\Http\JsonResponse;
@@ -21,7 +22,7 @@ use Symfony\Component\HttpFoundation\Cookie;
  */
 final class PublicQrController extends Controller
 {
-    public const COOKIE = 'sgdc_customer_session';
+    public const COOKIE = CustomerSessions::COOKIE;
 
     /** Résolution sans effet de bord (R39). */
     public function show(string $token, ResolveQrToken $resolve): JsonResponse

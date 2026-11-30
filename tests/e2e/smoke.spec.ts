@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { PRO_CHUNK } from './helpers';
 
 test('l’espace professionnel se charge et indique que le serveur répond', async ({ page }) => {
     await page.goto('/pro');
@@ -24,9 +25,7 @@ test('le bundle client ne contient pas le code de l’espace professionnel', asy
     await expect(page.getByTestId('qr-error')).toBeVisible();
 
     expect(scripts.some((url) => /\/assets\/client-[\w-]+\.js$/.test(url))).toBe(true);
-    const proChunk =
-        /\/assets\/(pro|EstablishmentLayout|(Login|Register|Invitation|Establishments|CreateEstablishment|Overview|Floor|Menu|MenuSettings|ProductEditor|Team|Roles|Audit)Page|TableCard|OptionGroupsEditor)-[\w-]+\.js$/;
-    expect(scripts.filter((url) => proChunk.test(url))).toEqual([]);
+    expect(scripts.filter((url) => PRO_CHUNK.test(url))).toEqual([]);
 
     // Aucun texte des interfaces internes n'est envoyé au client (cahier §0.1 r.12).
     const sources = await Promise.all(scripts.map((url) => page.request.get(url).then((r) => r.text())));

@@ -35,6 +35,10 @@ enum Permission: string
     case ProductsToggleAvailability = 'products.toggle_availability';
     case TaxesManage = 'taxes.manage';
 
+    // Phase 4 — commandes (docs/08-commandes.md §2)
+    case OrdersView = 'orders.view';
+    case OrdersToggleAcceptance = 'orders.toggle_acceptance';
+
     public function scope(): PermissionScope
     {
         return match ($this) {

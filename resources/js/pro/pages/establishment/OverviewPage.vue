@@ -31,6 +31,20 @@ function startEdit(): void {
     editing.value = true;
 }
 
+// R85 : ouverture possible seulement si un produit est en vente (le serveur le vérifie).
+const acceptance = useSubmit();
+
+async function setAcceptance(status: 'open' | 'paused'): Promise<void> {
+    if (!establishment.value) return;
+    const result = await acceptance.run(() =>
+        apiFetch<{ data: Establishment }>(`/establishments/${establishment.value!.id}/order-acceptance`, {
+            method: 'PUT',
+            body: { status },
+        }),
+    );
+    if (result) await reload();
+}
+
 async function save(): Promise<void> {
     if (!form.value || !establishment.value) return;
     const { address, phone, ...rest } = form.value;
@@ -71,6 +85,38 @@ async function save(): Promise<void> {
                     <dt class="label">{{ t('pro.fields.orders') }}</dt>
                     <dd data-testid="order-acceptance">
                         {{ t(`pro.orderAcceptance.${establishment.order_acceptance_status}`) }}
+                    </dd>
+                    <dd class="hint">
+                        {{
+                            establishment.order_acceptance_status === 'open'
+                                ? t('pro.orderAcceptance.hintOpen')
+                                : t('pro.orderAcceptance.hintPaused')
+                        }}
+                    </dd>
+                    <dd v-if="can('orders.toggle_acceptance')" class="mt-2">
+                        <button
+                            v-if="establishment.order_acceptance_status === 'paused'"
+                            type="button"
+                            class="btn-primary"
+                            :disabled="acceptance.busy.value"
+                            data-testid="open-orders"
+                            @click="setAcceptance('open')"
+                        >
+                            {{ t('pro.orderAcceptance.openAction') }}
+                        </button>
+                        <button
+                            v-else
+                            type="button"
+                            class="btn-secondary"
+                            :disabled="acceptance.busy.value"
+                            data-testid="pause-orders"
+                            @click="setAcceptance('paused')"
+                        >
+                            {{ t('pro.orderAcceptance.pauseAction') }}
+                        </button>
+                        <p v-if="acceptance.message.value" class="alert-error mt-2" role="alert">
+                            {{ acceptance.message.value }}
+                        </p>
                     </dd>
                 </div>
                 <div>

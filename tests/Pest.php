@@ -8,6 +8,7 @@ use App\Modules\IdentityAccess\Models\Role;
 use App\Modules\IdentityAccess\Models\User;
 use App\Modules\IdentityAccess\Models\UserRole;
 use App\Modules\IdentityAccess\Roles\SystemRole;
+use App\Modules\QrAccess\Contracts\CustomerSessions;
 use App\Modules\Tenancy\Contracts\Memberships;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -144,4 +145,99 @@ function api(string $path = ''): string
 function establishmentApi(Establishment $establishment, string $path = ''): string
 {
     return api("/establishments/{$establishment->id}{$path}");
+}
+
+/**
+ * Établissement prêt à commander (Phase 4) : table, QR, poste, taxe par défaut
+ * 19,25 %, un produit publié avec options, commandes ouvertes et session client.
+ * Tout passe par l'API réelle.
+ *
+ * @param  array<string, mixed>  $productOverrides
+ * @return array{owner: User, establishment: Establishment, areaId: string, tableId: string, qrToken: string, cookie: string, categoryId: string, product: array<string, mixed>}
+ */
+function readyToOrder(array $productOverrides = [], string $qrKind = 'production'): array
+{
+    $test = test();
+    [$owner, $establishment] = ownerWithEstablishment();
+    [$areaId, $tableId] = areaAndTable($establishment, $owner);
+    [, $qrToken] = qrFor($establishment, $owner, $tableId, $qrKind);
+    [, $categoryId] = catalogBasics($establishment, $owner);
+    $test->actingAs($owner, 'sanctum')
+        ->postJson(establishmentApi($establishment, '/tax-rules'), ['name' => 'TVA', 'rate' => '19.25', 'is_default' => true])
+        ->assertCreated();
+
+    $product = $test->actingAs($owner, 'sanctum')->postJson(establishmentApi($establishment, '/products'), productPayload($categoryId, [
+        'option_groups' => [
+            [
+                'name' => ['fr' => 'Accompagnement'],
+                'selection_type' => 'single',
+                'is_required' => true,
+                'options' => [
+                    ['name' => ['fr' => 'Plantain'], 'price_delta' => '0'],
+                    ['name' => ['fr' => 'Frites'], 'price_delta' => '500'],
+                ],
+            ],
+            [
+                'name' => ['fr' => 'Suppléments'],
+                'selection_type' => 'multiple',
+                'is_required' => false,
+                'max_selections' => 2,
+                'options' => [
+                    ['name' => ['fr' => 'Fromage'], 'price_delta' => '300'],
+                    ['name' => ['fr' => 'Œuf'], 'price_delta' => '250'],
+                    ['name' => ['fr' => 'Piment'], 'price_delta' => '0'],
+                ],
+            ],
+        ],
+        ...$productOverrides,
+    ]))->assertCreated()->json('data');
+    $test->actingAs($owner, 'sanctum')
+        ->putJson(establishmentApi($establishment, "/products/{$product['id']}/availability"), ['status' => 'available'])
+        ->assertOk();
+    $test->actingAs($owner, 'sanctum')
+        ->putJson(establishmentApi($establishment, '/order-acceptance'), ['status' => 'open'])
+        ->assertOk();
+
+    $cookie = customerCookie($qrToken);
+
+    return compact('owner', 'establishment', 'areaId', 'tableId', 'qrToken', 'cookie', 'categoryId', 'product');
+}
+
+/** Scanne le QR (nouvel appareil) et renvoie la valeur du cookie de session client. */
+function customerCookie(string $qrToken): string
+{
+    $response = test()->withCredentials()->postJson(api("/public/qr/{$qrToken}/session"))->assertSuccessful();
+
+    return (string) $response->getCookie(CustomerSessions::COOKIE, false)?->getValue();
+}
+
+/** Requêtes du téléphone du client (cookie de session client, sans compte personnel). */
+function asCustomer(string $cookie): TestCase
+{
+    $test = test();
+    app('auth')->forgetGuards();
+
+    return $test->withCredentials()->withUnencryptedCookie(CustomerSessions::COOKIE, $cookie);
+}
+
+/**
+ * Ligne de commande : produit + options choisies par leur nom français.
+ *
+ * @param  array<string, mixed>  $product
+ * @param  list<string>  $optionNames
+ * @return array{product_id: string, quantity: int, option_ids: list<string>, note?: string|null}
+ */
+function orderLine(array $product, int $quantity = 1, array $optionNames = ['Plantain'], ?string $note = null): array
+{
+    $ids = [];
+
+    foreach ($product['option_groups'] as $group) {
+        foreach ($group['options'] as $option) {
+            if (in_array($option['name']['fr'], $optionNames, true)) {
+                $ids[] = $option['id'];
+            }
+        }
+    }
+
+    return ['product_id' => $product['id'], 'quantity' => $quantity, 'option_ids' => $ids, ...($note !== null ? ['note' => $note] : [])];
 }

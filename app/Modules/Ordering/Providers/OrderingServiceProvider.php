@@ -1,0 +1,29 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Ordering\Providers;
+
+use App\Modules\QrAccess\Contracts\CustomerSessions;
+use App\Modules\QrAccess\Data\CustomerSessionData;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\ServiceProvider;
+
+final class OrderingServiceProvider extends ServiceProvider
+{
+    public function boot(): void
+    {
+        // Anti-abus (§13.6) : envois de commande limités par session client et par IP.
+        RateLimiter::for('public-orders', function (Request $request): array {
+            $perMinute = (int) config('platform.rate_limits.public_orders_per_minute', 10);
+            $session = $request->attributes->get(CustomerSessions::REQUEST_ATTRIBUTE);
+
+            return [
+                Limit::perMinute($perMinute)->by('order-session:'.($session instanceof CustomerSessionData ? $session->id : 'none')),
+                Limit::perMinute($perMinute * 3)->by('order-ip:'.$request->ip()),
+            ];
+        });
+    }
+}

@@ -49,3 +49,29 @@ it('retombe sur les valeurs par défaut si le stockage contient des valeurs inva
     expect($settings->allowSharedTableSessions)->toBeFalse()
         ->and($settings->tableStatusAfterClose)->toBe('available');
 });
+
+it('règle la prise de commande : nom, téléphone, remarques et heure de bascule (§19, D4)', function (): void {
+    [$owner, $establishment] = ownerWithEstablishment();
+    $floor = memberOf($establishment, SystemRole::FloorManager);
+
+    $this->actingAs($owner, 'sanctum')->getJson(establishmentApi($establishment, '/settings'))
+        ->assertJsonPath('data.orders.require_customer_name', false)
+        ->assertJsonPath('data.orders.require_customer_phone', false)
+        ->assertJsonPath('data.orders.allow_notes', true)
+        ->assertJsonPath('data.orders.business_day_cutoff', '05:00');
+
+    $this->actingAs($owner, 'sanctum')->patchJson(establishmentApi($establishment, '/settings'), [
+        'orders' => ['require_customer_name' => true, 'business_day_cutoff' => '04:30'],
+    ])->assertOk()
+        ->assertJsonPath('data.orders.require_customer_name', true)
+        ->assertJsonPath('data.orders.allow_notes', true)
+        ->assertJsonPath('data.orders.business_day_cutoff', '04:30');
+
+    $this->actingAs($owner, 'sanctum')->patchJson(establishmentApi($establishment, '/settings'), [
+        'orders' => ['business_day_cutoff' => '25:00', 'allow_notes' => 'oui'],
+    ])->assertStatus(422)->assertJsonStructure(['errors' => ['orders.business_day_cutoff', 'orders.allow_notes']]);
+
+    // establishment.update : le responsable de salle ne modifie pas ces règles.
+    $this->actingAs($floor, 'sanctum')->patchJson(establishmentApi($establishment, '/settings'), ['orders' => ['allow_notes' => false]])
+        ->assertStatus(403);
+});

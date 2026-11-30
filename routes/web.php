@@ -22,6 +22,11 @@ Route::view('/q/{token}', 'client')
     ->where('token', '[A-Za-z0-9_-]{16,128}')
     ->name('client.qr');
 
+// Pages du parcours client après le scan (Phase 4) : menu, panier, mes commandes.
+Route::view('/q/{token}/{page}', 'client')
+    ->where(['token' => '[A-Za-z0-9_-]{16,128}', 'page' => 'menu|panier|commandes'])
+    ->name('client.qr.page');
+
 // Suivi d'une commande par son jeton de suivi (Phase 4).
 Route::view('/o/{trackingToken}', 'client')
     ->where('trackingToken', '[A-Za-z0-9_-]{16,128}')
