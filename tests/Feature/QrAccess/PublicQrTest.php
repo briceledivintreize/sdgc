@@ -14,7 +14,7 @@ use Illuminate\Support\Collection;
 
 function customerSessions(): Collection
 {
-    return app(TenantContext::class)->withoutScope(fn () => CustomerSession::query()->orderBy('created_at')->get());
+    return app(TenantContext::class)->withoutScope(fn () => CustomerSession::query()->orderBy('created_at')->orderBy('id')->get());
 }
 
 it('affiche établissement, zone et table, sans rien créer (§4.1, R39 — scénario 1)', function (): void {

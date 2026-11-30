@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { apiFetch, ApiError, NetworkError, readXsrfToken } from './api';
+import { apiDownload, apiFetch, ApiError, NetworkError, readXsrfToken } from './api';
 
 function jsonResponse(body: unknown, status = 200, contentType = 'application/json'): Response {
     return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': contentType } });
@@ -76,5 +76,41 @@ describe('apiFetch', () => {
 
         expect(error.code).toBe('server_error');
         expect(error.status).toBe(502);
+    });
+});
+
+describe('apiDownload', () => {
+    it('télécharge le fichier sous le nom donné par le serveur', async () => {
+        vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+            new Response('﻿"a";"b"\r\n', {
+                status: 200,
+                headers: {
+                    'Content-Type': 'text/csv',
+                    'Content-Disposition': 'attachment; filename="sales-2026-11-30.csv"',
+                },
+            }),
+        );
+        URL.createObjectURL = vi.fn(() => 'blob:x');
+        URL.revokeObjectURL = vi.fn();
+        const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+            this: HTMLAnchorElement,
+        ) {
+            expect(this.download).toBe('sales-2026-11-30.csv');
+            expect(this.href).toBe('blob:x');
+        });
+
+        await apiDownload('/establishments/e/exports/sales', 'sales.csv');
+
+        expect(click).toHaveBeenCalledOnce();
+    });
+
+    it('ne produit aucun fichier quand le serveur refuse', async () => {
+        vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+            jsonResponse({ type: 'about:blank', title: 'Interdit', status: 403, code: 'forbidden' }, 403),
+        );
+        const click = vi.spyOn(HTMLAnchorElement.prototype, 'click');
+
+        await expect(apiDownload('/x', 'x.csv')).rejects.toBeInstanceOf(ApiError);
+        expect(click).not.toHaveBeenCalled();
     });
 });

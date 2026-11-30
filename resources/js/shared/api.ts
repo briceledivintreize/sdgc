@@ -130,3 +130,34 @@ async function readProblem(response: Response): Promise<ProblemDetails> {
         code: response.status >= 500 ? 'server_error' : 'http_error',
     };
 }
+
+/**
+ * Téléchargement d'un fichier produit par l'API (exports CSV, R170). Mêmes erreurs
+ * que apiFetch : un refus du serveur n'est jamais présenté comme un fichier.
+ */
+export async function apiDownload(path: string, fallbackName: string): Promise<void> {
+    let response: Response;
+    try {
+        response = await fetch(`${API_BASE}${path}`, {
+            credentials: 'same-origin',
+            headers: { Accept: 'text/csv, application/problem+json', 'X-Requested-With': 'XMLHttpRequest' },
+        });
+    } catch (error) {
+        throw new NetworkError(error);
+    }
+
+    if (!response.ok) {
+        throw new ApiError(await readProblem(response));
+    }
+
+    const disposition = response.headers.get('Content-Disposition') ?? '';
+    const name = /filename="([^"]+)"/.exec(disposition)?.[1] ?? fallbackName;
+    const url = URL.createObjectURL(await response.blob());
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = name;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1_000);
+}

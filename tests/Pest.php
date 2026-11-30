@@ -353,3 +353,25 @@ function openCash(array $ctx, string $opening = '10000'): array
         ->postJson(establishmentApi($ctx['establishment'], '/cash/sessions'), ['opening_amount' => $opening])
         ->assertCreated()->json('data');
 }
+
+/**
+ * Journée type : commande 1 (12 500, TVA 19,25 % incluse) payée par carte avec pourboire ;
+ * commande 2 (6 500) acceptée, non payée ; commande 3 refusée.
+ */
+function businessDay(): array
+{
+    $ctx = billableTable();
+    $e = $ctx['establishment'];
+    $invoice = prepareInvoice($ctx);
+    pay($ctx, $invoice['id'], ['amount' => '12500', 'tip' => '700', 'method' => 'card', 'reference' => 'TPE'])->assertCreated();
+
+    foreach (['accept', 'reject'] as $action) {
+        asCustomer($ctx['cookie'])->postJson(api('/public/orders'), ['items' => [orderLine($ctx['product'])]], ['Idempotency-Key' => (string) Str::uuid()])->assertCreated();
+        $id = DB::table('orders')->where('status', 'submitted')->value('id');
+        test()->actingAs($ctx['owner'], 'sanctum')
+            ->postJson(establishmentApi($e, "/orders/{$id}/{$action}"), $action === 'reject' ? ['reason' => 'Fermeture'] : [])
+            ->assertOk();
+    }
+
+    return $ctx;
+}

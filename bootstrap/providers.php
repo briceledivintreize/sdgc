@@ -9,6 +9,7 @@ use App\Modules\Catalog\Providers\CatalogServiceProvider;
 use App\Modules\Establishments\Providers\EstablishmentsServiceProvider;
 use App\Modules\FloorManagement\Providers\FloorManagementServiceProvider;
 use App\Modules\IdentityAccess\Providers\IdentityAccessServiceProvider;
+use App\Modules\Inventory\Providers\InventoryServiceProvider;
 use App\Modules\KitchenBar\Providers\KitchenBarServiceProvider;
 use App\Modules\Messaging\Providers\MessagingServiceProvider;
 use App\Modules\Ordering\Providers\OrderingServiceProvider;
@@ -32,4 +33,5 @@ return [
     MessagingServiceProvider::class,
     BillingServiceProvider::class,
     CashRegisterServiceProvider::class,
+    InventoryServiceProvider::class,
 ];

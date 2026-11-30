@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import OrderChat from '../components/OrderChat.vue';
 import ServiceButtons from '../components/ServiceButtons.vue';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -48,14 +49,17 @@ async function resync(): Promise<boolean> {
     }
 }
 
+/** Une seule fonction d'autorisation : le chat partage la connexion et le canal de suivi. */
+const authorize = (channelName: string, socketId: string) =>
+    apiFetch<{ auth: string }>(`/public/orders/${encodeURIComponent(trackingToken)}/realtime-auth`, {
+        method: 'POST',
+        body: { socket_id: socketId, channel_name: channelName },
+    });
+
 const live = useLiveChannel({
     channel: () => order.value?.realtime_channel ?? null,
     events: ['OrderStatusChanged'],
-    authorize: (channelName, socketId) =>
-        apiFetch<{ auth: string }>(`/public/orders/${encodeURIComponent(trackingToken)}/realtime-auth`, {
-            method: 'POST',
-            body: { socket_id: socketId, channel_name: channelName },
-        }),
+    authorize,
     resync,
 });
 </script>
@@ -148,6 +152,12 @@ const live = useLiveChannel({
                     <span data-testid="order-total">{{ formatApiMoney(order.total, locale) }}</span>
                 </div>
             </div>
+
+            <OrderChat
+                :tracking-token="trackingToken"
+                :channel="order.realtime_channel ?? null"
+                :authorize="authorize"
+            />
 
             <div class="mt-4 flex flex-col items-center gap-2 text-center" data-testid="refresh-notice">
                 <LiveBadge :state="live.state.value" :last-synced-at="live.lastSyncedAt.value" />

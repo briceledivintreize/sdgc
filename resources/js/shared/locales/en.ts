@@ -59,6 +59,21 @@ const en: typeof fr = {
             backToMenu: 'Back to the menu',
             myOrders: 'My orders',
         },
+        chat: {
+            title: 'Message the venue',
+            hint: 'A question about this order? The staff will answer here. To change or cancel it, please speak to them directly.',
+            empty: 'No messages yet.',
+            label: 'Your message',
+            placeholder: 'Your message (500 characters max)',
+            send: 'Send',
+            staff: 'Staff',
+            tooFast: 'Too many messages in a short time: please wait a minute and try again.',
+            errors: {
+                conversation_closed: 'This conversation is closed: please speak to the staff directly.',
+                conversation_limit:
+                    'Maximum number of messages reached for this order: please speak to the staff directly.',
+            },
+        },
         status: {
             submitted: 'Received',
             accepted: 'Accepted',

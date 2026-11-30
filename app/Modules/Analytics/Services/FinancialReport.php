@@ -10,6 +10,7 @@ use App\Modules\Catalog\Contracts\CatalogStats;
 use App\Modules\Establishments\Contracts\EstablishmentDirectory;
 use App\Modules\FloorManagement\Contracts\TableSessions;
 use App\Modules\IdentityAccess\Contracts\UserDirectory;
+use App\Modules\Inventory\Contracts\StockAlerts;
 use App\Modules\Ordering\Contracts\SalesStats;
 use App\Support\Money\Money;
 use App\Support\Tenancy\TenantContext;
@@ -30,6 +31,7 @@ final readonly class FinancialReport
         private UserDirectory $users,
         private EstablishmentDirectory $establishments,
         private TenantContext $tenant,
+        private StockAlerts $stock,
     ) {}
 
     /** @return array<string, mixed> */
@@ -108,8 +110,38 @@ final readonly class FinancialReport
             'stations' => $this->sales->stationActivity($businessDate),
             'waiters' => $waiterRows,
             'cash_open' => $this->cash->isOpen(),
-            // §11.1 : alertes de stock, module Inventory (Phase 9). Pas de valeur inventée.
-            'stock_alerts' => null,
+            // §11.1, R167 : articles au seuil ou en dessous.
+            'stock_alerts' => $this->stock->low(),
+        ];
+    }
+
+    /**
+     * R169 : indicateurs de performance. Les taux sont en pour mille, entiers, pour
+     * éviter toute arithmétique flottante côté serveur.
+     *
+     * @return array<string, mixed>
+     */
+    public function performance(string $fromDate, string $toDate): array
+    {
+        [$currency] = $this->bounds($fromDate, $toDate);
+        $tz = $this->establishments->find($this->tenant->requireEstablishmentId())->timezone ?? 'UTC';
+        $p = $this->sales->performance($fromDate, $toDate, $tz);
+        $perMille = fn (int $part, int $whole): ?int => $whole === 0 ? null : intdiv($part * 1000, $whole);
+
+        return [
+            'orders' => $p['orders'],
+            'average_acceptance_seconds' => $p['average_acceptance_seconds'],
+            'average_preparation_seconds' => $p['average_preparation_seconds'],
+            'average_service_seconds' => $p['average_service_seconds'],
+            'cancellation_rate_per_mille' => $perMille($p['rejected_or_cancelled'], $p['orders']),
+            'complaint_rate_per_mille' => $perMille($p['with_issue'], $p['billable']),
+            'late' => ['count' => $p['late'], 'rate_per_mille' => $perMille($p['late'], $p['orders'])],
+            // Commandes par session, au centième (entier ÷ 100).
+            'orders_per_session_hundredths' => $p['table_sessions'] === 0 ? null : intdiv($p['orders'] * 100, $p['table_sessions']),
+            // R169 : empêchée par construction (R75) ; aucun chiffre inventé.
+            'duplicates' => null,
+            'by_day' => array_map(fn (array $d): array => [...$d, 'gross' => Money::of($d['gross'], $currency)->toApi()], $p['by_day']),
+            'by_hour' => $p['by_hour'],
         ];
     }
 

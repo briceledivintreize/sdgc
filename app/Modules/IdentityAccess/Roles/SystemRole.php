@@ -72,12 +72,13 @@ enum SystemRole: string
                 Permission::OrdersAccept, Permission::OrdersHold, Permission::OrdersPrioritize, Permission::OrdersCancel,
                 Permission::KdsAllStations,
                 Permission::DeliveryAssign, Permission::DeliveryConfirm, Permission::ServiceRequestsHandle,
-                Permission::BillingView, Permission::PaymentsRecord,
+                Permission::BillingView, Permission::PaymentsRecord, Permission::MessagesHandle,
             ],
             self::Waiter => [
                 Permission::EstablishmentView, Permission::FloorView, Permission::TablesOperate,
                 Permission::CatalogView, Permission::ProductsToggleAvailability, Permission::OrdersView,
                 Permission::DeliveryConfirm, Permission::ServiceRequestsHandle, Permission::BillingView,
+                Permission::MessagesHandle,
             ],
             self::Cashier => [
                 Permission::EstablishmentView, Permission::FloorView, Permission::TablesOperate, Permission::CatalogView, Permission::OrdersView,
@@ -85,14 +86,15 @@ enum SystemRole: string
             ],
             self::Auditor => [
                 Permission::EstablishmentView, Permission::TeamView, Permission::AuditView, Permission::FloorView, Permission::CatalogView,
-                Permission::OrdersView, Permission::BillingView, Permission::ReportsView,
+                Permission::OrdersView, Permission::BillingView, Permission::ReportsView, Permission::InventoryView,
             ],
             self::Kitchen, self::Bar => [
                 Permission::EstablishmentView, Permission::CatalogView, Permission::ProductsToggleAvailability, Permission::OrdersView,
-                Permission::KdsOperate,
+                Permission::KdsOperate, Permission::InventoryView, Permission::InventoryMove,
             ],
             self::StockManager => [
                 Permission::EstablishmentView, Permission::CatalogView, Permission::CatalogManage, Permission::ProductsToggleAvailability,
+                Permission::InventoryView, Permission::InventoryMove, Permission::InventoryManage,
             ],
         };
     }

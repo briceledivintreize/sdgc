@@ -76,6 +76,27 @@ final readonly class BillingQueries implements CollectionStats, OrderSettlement,
             ->pluck('order_id')->map(fn (mixed $id): string => (string) $id)->all());
     }
 
+    public function paymentRows(DateTimeInterface $from, DateTimeInterface $to): array
+    {
+        $payments = Payment::query()->where('paid_at', '>=', $from)->where('paid_at', '<', $to)->orderBy('paid_at')->get();
+        $numbers = Invoice::query()->whereIn('id', $payments->pluck('invoice_id')->unique()->values())->pluck('invoice_number', 'id');
+        $refunds = Refund::query()->whereIn('payment_id', $payments->pluck('id'))->selectRaw('payment_id, sum(amount) as total')
+            ->groupBy('payment_id')->pluck('total', 'payment_id');
+
+        return array_values($payments->map(fn (Payment $p): array => [
+            'paid_at' => $p->paid_at->toIso8601String(),
+            'invoice_number' => (string) ($numbers[$p->invoice_id] ?? ''),
+            'method' => $p->method,
+            'status' => $p->status,
+            'amount' => $p->amount,
+            'tip' => $p->tip_amount,
+            'refunded' => (int) ($refunds[$p->id] ?? 0),
+            'reference' => $p->reference,
+            'received_by' => $p->received_by,
+            'currency' => $p->currency,
+        ])->all());
+    }
+
     public function forTableSession(string $tableSessionId): array
     {
         $unpaid = 0;

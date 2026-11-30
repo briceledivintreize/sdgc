@@ -154,8 +154,16 @@ Vérifier les 11 critères du §21.4 : **fait**, voir [12-pwa-reseau.md](12-pwa-
 
 ## Phase 9 — Chat, stocks et analytics (V1.1)
 
-Conversations liées aux commandes (lu/non lu, anti-spam, clôture), stocks et seuils, rapports avancés, exports protégés.
-Puis, à planifier : réservations, impression des tickets, notifications push (E9).
+**Contenu** — *réalisé le 30/11/2026, règles R157 à R171 dans [13-chat-stocks-analytics.md](13-chat-stocks-analytics.md)*
+- [x] Conversations liées aux commandes : lu/non lu, anti-spam (débit, volume, 24 h), clôture et réouverture, aucune action sur la commande (R162).
+- [x] Stocks : articles en quantités exactes, entrées, sorties, pertes motivées, inventaires, alerte de seuil unique et réarmée, alertes au tableau de bord.
+- [x] Rapports avancés (§26) : délais, taux d'annulation et de réclamation, retards, commandes par session, ventes par jour et par heure.
+- [x] Exports protégés (§17) : ventes, paiements, caisse ; permission dédiée, débit limité, journalisés, sans donnée client.
+
+**Livrable** : expérience de gestion enrichie. **Atteint**, vérifié par `tests/e2e/phase9-management.spec.ts`.
+**Tests** : isolation du chat par jeton et par établissement ; alerte de stock unique ; exactitude des indicateurs ; exports sans donnée personnelle ni injection de formule.
+
+Puis, à planifier : réservations, impression des tickets, notifications push (E9), déduction de stock par recette (V2).
 
 ## Phase 10 — Edge et synchronisation complète (V2)
 

@@ -144,6 +144,77 @@ final class EloquentSalesStats implements SalesStats
             ->all();
     }
 
+    public function performance(string $fromDate, string $toDate, string $timezone): array
+    {
+        $base = fn () => $this->period($fromDate, $toDate)->toBase();
+        // Expressions SQL littérales : aucune colonne n'est interpolée.
+        $seconds = function (string $to, string $from) use ($base): ?int {
+            $expression = match ($to) {
+                'accepted_at' => 'avg(extract(epoch from (accepted_at - submitted_at))) as s',
+                'ready_at' => 'avg(extract(epoch from (ready_at - accepted_at))) as s',
+                default => 'avg(extract(epoch from (delivered_at - ready_at))) as s',
+            };
+            $value = $base()->whereNotNull($to)->whereNotNull($from)->selectRaw($expression)->value('s');
+
+            return $value === null ? null : (int) round((float) $value);
+        };
+
+        $billableIds = $this->period($fromDate, $toDate)->whereNotIn('status', self::NOT_BILLABLE)->select('id');
+
+        return [
+            'orders' => $base()->count(),
+            'average_acceptance_seconds' => $seconds('accepted_at', 'submitted_at'),
+            'average_preparation_seconds' => $seconds('ready_at', 'accepted_at'),
+            'average_service_seconds' => $seconds('delivered_at', 'ready_at'),
+            'rejected_or_cancelled' => $base()->whereIn('status', ['rejected', 'cancelled'])->count(),
+            'billable' => $base()->whereNotIn('status', self::NOT_BILLABLE)->count(),
+            'with_issue' => (int) DB::table('order_issues')->whereIn('order_id', $billableIds)->distinct()->count('order_id'),
+            'late' => $base()->whereNotNull('late_warned_at')->count(),
+            'table_sessions' => (int) $base()->distinct()->count('table_session_id'),
+            'by_day' => array_values($base()
+                ->selectRaw("business_date::text as date, count(*) as orders, coalesce(sum(total) filter (where status not in ('submitted', 'rejected', 'cancelled')), 0) as gross")
+                ->groupBy('business_date')->orderBy('business_date')->get()
+                ->map(fn (object $r): array => ['date' => (string) $r->date, 'orders' => (int) $r->orders, 'gross' => (int) $r->gross])->all()),
+            'by_hour' => array_values($base()
+                ->selectRaw('extract(hour from submitted_at at time zone ?)::int as hour, count(*) as orders', [$timezone])
+                ->groupByRaw('1')->orderByRaw('1')->get()
+                ->map(fn (object $r): array => ['hour' => (int) $r->hour, 'orders' => (int) $r->orders])->all()),
+        ];
+    }
+
+    public function exportLines(string $fromDate, string $toDate): array
+    {
+        $orders = $this->period($fromDate, $toDate)->whereNotIn('status', self::NOT_BILLABLE)
+            ->with('items')->orderBy('business_date')->orderBy('order_number')->get();
+        $rows = [];
+
+        foreach ($orders as $order) {
+            foreach ($order->items as $item) {
+                if ($item->status->value === 'cancelled') {
+                    continue;
+                }
+
+                $rows[] = [
+                    'business_date' => $order->business_date->toDateString(),
+                    'number' => $order->displayNumber(),
+                    'submitted_at' => $order->submitted_at->toIso8601String(),
+                    'table_id' => $order->table_id,
+                    'status' => $order->status->value,
+                    'product' => $item->product_name_snapshot['fr'] ?? (string) (array_values($item->product_name_snapshot)[0] ?? ''),
+                    'options' => implode(', ', array_map(fn (array $o): string => (string) ($o['name']['fr'] ?? ''), $item->options_snapshot)),
+                    'quantity' => $item->quantity,
+                    'unit_price' => $item->unit_price_snapshot,
+                    'line_total' => $item->line_total,
+                    'tax_rate_basis_points' => $item->tax_rate_basis_points,
+                    'line_tax' => $item->line_tax,
+                    'currency' => $order->currency,
+                ];
+            }
+        }
+
+        return $rows;
+    }
+
     /** @return Builder<Order> */
     private function period(string $fromDate, string $toDate): Builder
     {

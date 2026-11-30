@@ -126,6 +126,20 @@ function establishmentRoutes(): array
         ['POST', '/cash/movements'],
         ['GET', '/reports/summary'],
         ['GET', '/dashboard'],
+        // Phase 9 — échanges, stocks, performance, exports
+        ['GET', '/conversations'],
+        ['GET', "/conversations/{$uuid}"],
+        ['POST', "/conversations/{$uuid}/messages"],
+        ['POST', "/conversations/{$uuid}/close"],
+        ['POST', "/conversations/{$uuid}/reopen"],
+        ['GET', '/stock-items'],
+        ['POST', '/stock-items'],
+        ['PATCH', "/stock-items/{$uuid}"],
+        ['GET', "/stock-items/{$uuid}/movements"],
+        ['POST', "/stock-items/{$uuid}/movements"],
+        ['POST', '/stock-counts'],
+        ['GET', '/reports/performance'],
+        ['GET', '/exports/sales'],
     ];
 }
 
@@ -138,7 +152,7 @@ it('couvre toutes les routes d’établissement déclarées', function (): void 
         ->sort()->values()->all();
 
     $tested = collect(establishmentRoutes())
-        ->map(fn (array $r): string => $r[0].' '.preg_replace('/[0-9a-f-]{36}/', '*', $r[1]))
+        ->map(fn (array $r): string => $r[0].' '.preg_replace(['/[0-9a-f-]{36}/', '#^/exports/[a-z]+$#'], ['*', '/exports/*'], $r[1]))
         ->sort()->values()->all();
 
     expect($tested)->toBe($declared);

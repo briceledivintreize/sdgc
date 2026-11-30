@@ -49,6 +49,13 @@ function label(n: InAppNotification): string {
             request: t(`pro.service.requestTypes.${String(p.type)}`),
         });
     }
+    if (n.type === 'stock_low') {
+        return t('pro.notifications.types.stock_low', {
+            name: String(p.name ?? ''),
+            quantity: String(p.quantity ?? ''),
+            unit: t(`pro.stocks.units.${String(p.unit)}`),
+        });
+    }
     return t(`pro.notifications.types.${n.type}`, { number: p.number ?? '' });
 }
 
@@ -58,8 +65,18 @@ async function follow(n: InAppNotification): Promise<void> {
         await apiFetch(`${base.value}/notifications/${n.id}/read`, { method: 'POST' }).catch(() => undefined);
         void resync();
     }
-    const target = n.type === 'order_issue' ? 'establishment.orders' : 'establishment.service';
-    await router.push({ name: target, params: { id: establishment.value?.id } });
+    const targets: Record<string, string> = {
+        order_issue: 'establishment.orders',
+        customer_message: 'establishment.messages',
+        stock_low: 'establishment.stocks',
+    };
+    const query =
+        n.type === 'customer_message' && n.payload.conversation_id ? { c: String(n.payload.conversation_id) } : {};
+    await router.push({
+        name: targets[n.type] ?? 'establishment.service',
+        params: { id: establishment.value?.id },
+        query,
+    });
 }
 
 async function markAll(): Promise<void> {

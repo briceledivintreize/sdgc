@@ -24,6 +24,7 @@ Document de référence : [`../cahier_conception_plateforme_commande_qr_gestion_
 | [10-salle-livraison.md](10-salle-livraison.md) | Phase 6 : écran Service, affectation et livraison par ligne, signalements, demandes des clients, plan de salle, notifications, règles R109 à R127, limites connues |
 | [11-finance.md](11-finance.md) | Phase 7 : additions, paiements, remboursements, caisse, définitions des indicateurs, rapports, tableau de bord, règles R128 à R145, limites connues |
 | [12-pwa-reseau.md](12-pwa-reseau.md) | Phase 8 : PWA installables, cache, mode dégradé, aucune fausse confirmation, limites hors ligne, critères MVP du §21.4, règles R146 à R156 |
+| [13-chat-stocks-analytics.md](13-chat-stocks-analytics.md) | Phase 9 : chat lié aux commandes, stocks et alertes de seuil, rapports de performance, exports CSV protégés, règles R157 à R171, limites connues |
 | [api/openapi.json](api/openapi.json) | Contrat de l'API v1 (OpenAPI, généré par Scramble) |
 
 ## État au 30/11/2026
@@ -36,6 +37,7 @@ Document de référence : [`../cahier_conception_plateforme_commande_qr_gestion_
 - **Phase 5 terminée** (opérations temps réel) : 501 tests Pest, 31 tests Vitest, 28 tests E2E ; Larastan niveau 8 sans erreur. CI au vert sur le commit `bf04828`.
 - **Phase 6 terminée** (salle et livraison) : 550 tests Pest, 31 tests Vitest, 29 tests E2E ; Larastan niveau 8 sans erreur. CI au vert sur le commit `8470a03`.
 - **Phase 7 terminée** (finance) : 608 tests Pest, 34 tests Vitest, 30 tests E2E ; Larastan niveau 8 sans erreur. CI au vert sur le commit `8f128a8`.
-- **Phase 8 terminée en local** (PWA et robustesse réseau) : 612 tests Pest, 36 tests Vitest, 34 tests E2E ; Larastan niveau 8 sans erreur. Les 11 critères du §21.4 sont vérifiés (docs/12 §6). CI à vérifier après l'envoi.
+- **Phase 8 terminée** (PWA et robustesse réseau) : 612 tests Pest, 36 tests Vitest, 34 tests E2E ; Larastan niveau 8 sans erreur. Les 11 critères du §21.4 sont vérifiés (docs/12 §6). CI au vert sur le commit `688e956`.
+- **Phase 9 terminée** (chat, stocks et analytics, V1.1) : 654 tests Pest, 38 tests Vitest, 36 tests E2E ; Larastan niveau 8 sans erreur. Règles R157 à R171 (docs/13).
 - **Avant le pilote** : préproduction minimale (sauvegardes testées, supervision, HTTPS, audit de base) et décisions D2 et D3.
 - Facultatif : sortir le projet du dossier `Downloads` (B5).

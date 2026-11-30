@@ -115,4 +115,4 @@ export async function openStation(page: Page, establishmentId: string, station: 
 
 /** Morceaux JavaScript propres à l'espace pro : ils ne doivent jamais être servis au client. */
 export const PRO_CHUNK =
-    /\/assets\/(pro|EstablishmentLayout|(Login|Register|Invitation|Establishments|CreateEstablishment|Overview|Orders|OrderBoard|Stations|Kds|Service|Cashier|Reports|Floor|Menu|MenuSettings|ProductEditor|Team|Roles|Audit)Page|TableCard|OptionGroupsEditor|OrderDetailPanel|NotificationBell|InvoicePanel|DashboardPanel|useStaffLive|operations|finance)-[\w-]+\.js$/;
+    /\/assets\/(pro|EstablishmentLayout|(Login|Register|Invitation|Establishments|CreateEstablishment|Overview|Orders|OrderBoard|Stations|Kds|Service|Cashier|Reports|Messages|Stocks|Floor|Menu|MenuSettings|ProductEditor|Team|Roles|Audit)Page|TableCard|OptionGroupsEditor|OrderDetailPanel|NotificationBell|InvoicePanel|DashboardPanel|useStaffLive|operations|finance)-[\w-]+\.js$/;

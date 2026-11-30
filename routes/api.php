@@ -24,7 +24,9 @@ use App\Modules\IdentityAccess\Http\Controllers\InvitationController;
 use App\Modules\IdentityAccess\Http\Controllers\PublicInvitationController;
 use App\Modules\IdentityAccess\Http\Controllers\RoleController;
 use App\Modules\IdentityAccess\Http\Controllers\TeamController;
+use App\Modules\Inventory\Http\Controllers\StockController;
 use App\Modules\KitchenBar\Http\Controllers\StationAccessController;
+use App\Modules\Messaging\Http\Controllers\ConversationController;
 use App\Modules\Messaging\Http\Controllers\NotificationController;
 use App\Modules\Ordering\Http\Controllers\OrderActionController;
 use App\Modules\Ordering\Http\Controllers\OrderController;
@@ -94,6 +96,12 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         // Autorisation du canal temps réel de suivi (R99), par le même jeton.
         Route::post('orders/{trackingToken}/realtime-auth', [PublicOrderController::class, 'realtimeAuth'])
             ->where('trackingToken', '[A-Za-z0-9_-]{43}')->name('orders.realtime-auth');
+
+        // Échange client ↔ personnel sur une commande (Phase 9, R157 à R161), par le jeton de suivi.
+        Route::get('orders/{trackingToken}/messages', [ConversationController::class, 'customerShow'])
+            ->where('trackingToken', '[A-Za-z0-9_-]{43}')->name('orders.messages.index');
+        Route::post('orders/{trackingToken}/messages', [ConversationController::class, 'customerSend'])
+            ->where('trackingToken', '[A-Za-z0-9_-]{43}')->middleware('throttle:chat')->name('orders.messages.store');
     });
 
     // --- Personnel connecté -------------------------------------------------------
@@ -235,6 +243,24 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
 
                 Route::get('reports/summary', [ReportController::class, 'period'])->name('reports.summary');
                 Route::get('dashboard', [ReportController::class, 'dashboard'])->name('dashboard');
+
+                // --- Gestion enrichie (Phase 9) : échanges, stocks, performance, exports ---
+                Route::get('conversations', [ConversationController::class, 'index'])->name('conversations.index');
+                Route::get('conversations/{conversation}', [ConversationController::class, 'show'])->name('conversations.show');
+                Route::post('conversations/{conversation}/messages', [ConversationController::class, 'reply'])->name('conversations.messages.store');
+                Route::post('conversations/{conversation}/close', [ConversationController::class, 'close'])->name('conversations.close');
+                Route::post('conversations/{conversation}/reopen', [ConversationController::class, 'reopen'])->name('conversations.reopen');
+
+                Route::get('stock-items', [StockController::class, 'index'])->name('stock-items.index');
+                Route::post('stock-items', [StockController::class, 'store'])->name('stock-items.store');
+                Route::patch('stock-items/{item}', [StockController::class, 'update'])->name('stock-items.update');
+                Route::get('stock-items/{item}/movements', [StockController::class, 'movements'])->name('stock-items.movements.index');
+                Route::post('stock-items/{item}/movements', [StockController::class, 'move'])->name('stock-items.movements.store');
+                Route::post('stock-counts', [StockController::class, 'count'])->name('stock-counts.store');
+
+                Route::get('reports/performance', [ReportController::class, 'performance'])->name('reports.performance');
+                Route::get('exports/{type}', [ReportController::class, 'export'])
+                    ->where('type', 'sales|payments|cash')->middleware('throttle:10,1')->name('exports.show');
             });
     });
 });

@@ -6,9 +6,11 @@ namespace App\Modules\Ordering\Providers;
 
 use App\Modules\Ordering\Console\FlagLateOrdersCommand;
 use App\Modules\Ordering\Contracts\OrderBillingSource;
+use App\Modules\Ordering\Contracts\OrderLookup;
 use App\Modules\Ordering\Contracts\SalesStats;
 use App\Modules\Ordering\Contracts\TableOrders;
 use App\Modules\Ordering\Services\EloquentOrderBillingSource;
+use App\Modules\Ordering\Services\EloquentOrderLookup;
 use App\Modules\Ordering\Services\EloquentSalesStats;
 use App\Modules\Ordering\Services\EloquentTableOrders;
 use App\Modules\QrAccess\Contracts\CustomerSessions;
@@ -25,6 +27,7 @@ final class OrderingServiceProvider extends ServiceProvider
         $this->app->bind(TableOrders::class, EloquentTableOrders::class);
         $this->app->bind(OrderBillingSource::class, EloquentOrderBillingSource::class);
         $this->app->bind(SalesStats::class, EloquentSalesStats::class);
+        $this->app->bind(OrderLookup::class, EloquentOrderLookup::class);
     }
 
     public function boot(): void

@@ -57,4 +57,31 @@ interface SalesStats
      * @return array<string, int> membre => commandes servies
      */
     public function waiterActivity(string $businessDate): array;
+
+    /**
+     * R169 : indicateurs de performance d'une période.
+     *
+     * @return array{
+     *     orders: int,
+     *     average_acceptance_seconds: int|null,
+     *     average_preparation_seconds: int|null,
+     *     average_service_seconds: int|null,
+     *     rejected_or_cancelled: int,
+     *     billable: int,
+     *     with_issue: int,
+     *     late: int,
+     *     table_sessions: int,
+     *     by_day: list<array{date: string, orders: int, gross: int}>,
+     *     by_hour: list<array{hour: int, orders: int}>
+     * }
+     */
+    public function performance(string $fromDate, string $toDate, string $timezone): array;
+
+    /**
+     * R170 : lignes vendues (commandes facturables, lignes non annulées), sans donnée
+     * personnelle des clients.
+     *
+     * @return list<array{business_date: string, number: string, submitted_at: string, table_id: string, status: string, product: string, options: string, quantity: int, unit_price: int, line_total: int, tax_rate_basis_points: int, line_tax: int, currency: string}>
+     */
+    public function exportLines(string $fromDate, string $toDate): array;
 }

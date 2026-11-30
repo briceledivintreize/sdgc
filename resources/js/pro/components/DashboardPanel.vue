@@ -124,9 +124,26 @@ const tiles = computed(() =>
                     </ul>
                 </div>
             </div>
+            <div data-testid="dashboard-stock">
+                <h3 class="label">{{ t('pro.dashboard.stock') }}</h3>
+                <p v-if="board.stock_alerts.length === 0" class="text-sm text-stone-500">
+                    {{ t('pro.dashboard.stockNone') }}
+                </p>
+                <ul v-else class="text-sm text-red-800">
+                    <li v-for="a in board.stock_alerts" :key="a.name" data-testid="dashboard-stock-alert">
+                        {{
+                            t('pro.dashboard.stockLine', {
+                                name: a.name,
+                                quantity: a.quantity,
+                                unit: t(`pro.stocks.units.${a.unit}`),
+                                threshold: a.threshold,
+                            })
+                        }}
+                    </li>
+                </ul>
+            </div>
             <p class="text-sm text-stone-600">
-                {{ board.cash_open ? t('pro.dashboard.cashOpen') : t('pro.dashboard.cashClosed') }} ·
-                {{ t('pro.dashboard.stock') }}
+                {{ board.cash_open ? t('pro.dashboard.cashOpen') : t('pro.dashboard.cashClosed') }}
             </p>
         </template>
     </section>

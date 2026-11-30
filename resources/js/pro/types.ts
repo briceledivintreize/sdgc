@@ -508,7 +508,7 @@ export interface FloorOverview {
 
 export interface InAppNotification {
     id: string;
-    type: 'order_ready' | 'service_request' | 'order_issue' | 'delivery_assigned';
+    type: 'order_ready' | 'service_request' | 'order_issue' | 'delivery_assigned' | 'customer_message' | 'stock_low';
     payload: Record<string, string | number | null>;
     read_at: string | null;
     created_at: string;
@@ -733,5 +733,86 @@ export interface Dashboard {
     stations: { station: string; tickets: number; ready: number; average_seconds: number | null }[];
     waiters: { name: string; deliveries: number }[];
     cash_open: boolean;
-    stock_alerts: null;
+    stock_alerts: StockAlert[];
+}
+
+// --- Phase 9 : échanges, stocks, performance (docs/13-chat-stocks-analytics.md) ---
+
+export interface StockAlert {
+    name: string;
+    quantity: string;
+    threshold: string;
+    unit: StockUnit;
+}
+
+export interface ConversationSummary {
+    id: string;
+    status: 'open' | 'closed';
+    order_id: string;
+    order_number: string | null;
+    table: { name: string; area: string } | null;
+    unread: number;
+    last_message: { body: string; sender_type: 'customer' | 'staff' } | null;
+    last_message_at: string | null;
+}
+
+export interface ConversationMessage {
+    id: string;
+    sender_type: 'customer' | 'staff';
+    author: string | null;
+    body: string;
+    read_at: string | null;
+    created_at: string;
+}
+
+export interface ConversationDetail {
+    id: string;
+    status: 'open' | 'closed';
+    order_id: string;
+    order_number: string | null;
+    order_status: string | null;
+    table: { name: string; area: string } | null;
+    closed_at: string | null;
+    messages: ConversationMessage[];
+}
+
+export type StockUnit = 'piece' | 'g' | 'kg' | 'ml' | 'l';
+export type StockMovementType = 'receipt' | 'usage' | 'loss' | 'adjustment';
+
+export interface StockItem {
+    id: string;
+    name: string;
+    unit: StockUnit;
+    /** Décimal exact en chaîne (3 décimales au plus) : jamais de flottant. */
+    quantity: string;
+    threshold: string | null;
+    is_low: boolean;
+    product_id: string | null;
+    status: 'active' | 'archived';
+    updated_at: string;
+}
+
+export interface StockMovement {
+    id: string;
+    type: StockMovementType;
+    delta: string;
+    quantity_after: string;
+    reason: string | null;
+    reference: string | null;
+    created_by: string | null;
+    created_at: string;
+}
+
+export interface PerformanceReport {
+    orders: number;
+    average_acceptance_seconds: number | null;
+    average_preparation_seconds: number | null;
+    average_service_seconds: number | null;
+    cancellation_rate_per_mille: number | null;
+    complaint_rate_per_mille: number | null;
+    late: { count: number; rate_per_mille: number | null };
+    orders_per_session_hundredths: number | null;
+    duplicates: null;
+    by_day: { date: string; orders: number; gross: Money }[];
+    by_hour: { hour: number; orders: number }[];
 }

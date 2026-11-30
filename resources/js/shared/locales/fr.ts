@@ -59,6 +59,21 @@ export default {
             backToMenu: 'Retour au menu',
             myOrders: 'Mes commandes',
         },
+        chat: {
+            title: 'Écrire à l’établissement',
+            hint: 'Une question sur cette commande ? Le personnel vous répond ici. Pour modifier ou annuler, adressez-vous directement à lui.',
+            empty: 'Aucun message pour le moment.',
+            label: 'Votre message',
+            placeholder: 'Votre message (500 caractères au plus)',
+            send: 'Envoyer',
+            staff: 'Personnel',
+            tooFast: 'Trop de messages en peu de temps : patientez une minute avant de réessayer.',
+            errors: {
+                conversation_closed: 'Cet échange est clos : adressez-vous directement au personnel.',
+                conversation_limit:
+                    'Nombre maximal de messages atteint pour cette commande : adressez-vous directement au personnel.',
+            },
+        },
         status: {
             submitted: 'Reçue',
             accepted: 'Acceptée',

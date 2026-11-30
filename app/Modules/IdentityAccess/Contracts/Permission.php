@@ -59,6 +59,13 @@ enum Permission: string
     case CashOperate = 'cash.operate';
     case ReportsView = 'reports.view';
 
+    // Phase 9 — chat, stocks et analytics (docs/13-chat-stocks-analytics.md §2)
+    case MessagesHandle = 'messages.handle';
+    case InventoryView = 'inventory.view';
+    case InventoryMove = 'inventory.move';
+    case InventoryManage = 'inventory.manage';
+    case ReportsExport = 'reports.export';
+
     public function scope(): PermissionScope
     {
         return match ($this) {

@@ -11,28 +11,6 @@ use Illuminate\Support\Str;
 | écart E10 (définitions écrites des indicateurs).
 */
 
-/**
- * Journée type : commande 1 (12 500, TVA 19,25 % incluse) payée par carte avec pourboire ;
- * commande 2 (6 500) acceptée, non payée ; commande 3 refusée.
- */
-function businessDay(): array
-{
-    $ctx = billableTable();
-    $e = $ctx['establishment'];
-    $invoice = prepareInvoice($ctx);
-    pay($ctx, $invoice['id'], ['amount' => '12500', 'tip' => '700', 'method' => 'card', 'reference' => 'TPE'])->assertCreated();
-
-    foreach (['accept', 'reject'] as $action) {
-        asCustomer($ctx['cookie'])->postJson(api('/public/orders'), ['items' => [orderLine($ctx['product'])]], ['Idempotency-Key' => (string) Str::uuid()])->assertCreated();
-        $id = DB::table('orders')->where('status', 'submitted')->value('id');
-        test()->actingAs($ctx['owner'], 'sanctum')
-            ->postJson(establishmentApi($e, "/orders/{$id}/{$action}"), $action === 'reject' ? ['reason' => 'Fermeture'] : [])
-            ->assertOk();
-    }
-
-    return $ctx;
-}
-
 it('calcule les indicateurs de la période selon leurs définitions (R144)', function (): void {
     $ctx = businessDay();
 
@@ -95,7 +73,7 @@ it('présente le tableau de bord du jour avec des données réelles (R145)', fun
         ->and($board['top_products'][0]['name']['fr'])->toBe('Poulet DG')
         ->and(collect($board['stations'])->pluck('station')->all())->toBe(['Bar', 'Cuisine'])
         ->and($board['waiters'][0])->toMatchArray(['name' => $waiter->name, 'deliveries' => 1])
-        ->and($board['stock_alerts'])->toBeNull()
+        ->and($board['stock_alerts'])->toBe([])
         ->and($board['cash_open'])->toBeFalse();
 
     // Servie et payée : clôturée.

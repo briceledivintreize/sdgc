@@ -31,4 +31,11 @@ interface CollectionStats
      * @return list<string>
      */
     public function invoicedOrderIds(array $orderIds): array;
+
+    /**
+     * R170, R171 : paiements reçus dans l'intervalle (fin exclue), sans nom du payeur.
+     *
+     * @return list<array{paid_at: string, invoice_number: string, method: string, status: string, amount: int, tip: int, refunded: int, reference: string|null, received_by: string|null, currency: string}>
+     */
+    public function paymentRows(\DateTimeInterface $from, \DateTimeInterface $to): array;
 }
