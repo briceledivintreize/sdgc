@@ -12,6 +12,7 @@ use App\Modules\IdentityAccess\Providers\IdentityAccessServiceProvider;
 use App\Modules\Inventory\Providers\InventoryServiceProvider;
 use App\Modules\KitchenBar\Providers\KitchenBarServiceProvider;
 use App\Modules\Messaging\Providers\MessagingServiceProvider;
+use App\Modules\Operations\Providers\OperationsServiceProvider;
 use App\Modules\Ordering\Providers\OrderingServiceProvider;
 use App\Modules\PricingTaxes\Providers\PricingTaxesServiceProvider;
 use App\Modules\QrAccess\Providers\QrAccessServiceProvider;
@@ -34,4 +35,5 @@ return [
     BillingServiceProvider::class,
     CashRegisterServiceProvider::class,
     InventoryServiceProvider::class,
+    OperationsServiceProvider::class,
 ];

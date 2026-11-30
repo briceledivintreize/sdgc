@@ -43,11 +43,14 @@ RUN npx vite build
 
 # --- Image applicative ----------------------------------------------------------
 FROM base AS runtime
+# docs/14 R172, R175 : pg_dump et pg_restore de la même version que le serveur.
+USER root
+RUN apk add --no-cache postgresql18-client
 COPY --from=vendor --chown=www-data:www-data /var/www/html /var/www/html
 COPY --from=assets --chown=www-data:www-data /app/public/build /var/www/html/public/build
 COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/entrypoint
 RUN rm -rf tests docs node_modules .env .env.* \
-    && mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
+    && mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs storage/backups bootstrap/cache \
     && chown -R www-data:www-data storage bootstrap/cache
 USER www-data
 ENTRYPOINT ["entrypoint"]

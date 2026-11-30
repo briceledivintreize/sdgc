@@ -75,6 +75,18 @@ Le module 20 (abonnements, §3.1, §11.3) ne figure ni dans le MVP ni dans les p
 
 **Révision du 29/11/2026** : les tables `plans` et `establishment_features` ne sont **pas** créées en Phase 1. Aucune fonctionnalité ne les utiliserait encore, et le cahier demande de ne pas construire par anticipation (§0.1 r.7). Elles seront créées avec la première fonctionnalité soumise à abonnement (stocks, Phase 9) ou avec l'administration SaaS. Conforme au §2.2 : grille administrable, pas de commission par commande.
 
+### D7 — Conservation et anonymisation des données (avant le pilote)
+
+Le cahier exige « politique de conservation des données » et « suppression/anonymisation selon les obligations applicables » (§17). Les durées dépendent du pays du pilote (D2) : obligations comptables pour les additions et paiements, protection des données pour les clients.
+
+Questions :
+- durée de conservation des **données des clients** (nom et téléphone facultatifs, remarques, messages du chat, sessions client) ;
+- durée de conservation des **pièces financières** (obligation comptable locale) ;
+- **anonymisation** (les montants restent, les données personnelles disparaissent) ou suppression ;
+- traitement d'une **demande d'effacement** d'un client.
+
+**Défaut proposé** : anonymiser les données personnelles des clients 90 jours après la fin de la commande, conserver les pièces financières anonymisées 10 ans, et purger les sessions client expirées après 30 jours. Rien n'est appliqué sans confirmation, car une suppression est irréversible (§0.1). Le mécanisme sera une tâche planifiée et testée.
+
 ## 3. Écarts et imprécisions relevés dans le cahier
 
 Le cahier fait foi. Ces points n'en contredisent pas l'esprit : ils demandent une précision d'implémentation. Leur traitement est détaillé dans [01-architecture.md](01-architecture.md).

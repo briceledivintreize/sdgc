@@ -4,13 +4,16 @@
 	root * /var/www/html/public
 	encode zstd gzip
 
+	# docs/14 R181 : l'application pose ses en-têtes de sécurité (dont la CSP). Caddy ne
+	# les ajoute que s'ils manquent (« ? »), pour les fichiers statiques qu'il sert seul.
 	header {
-		Strict-Transport-Security "max-age=31536000; includeSubDomains"
-		X-Content-Type-Options "nosniff"
-		X-Frame-Options "DENY"
-		Referrer-Policy "strict-origin-when-cross-origin"
-		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		?Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		?X-Content-Type-Options "nosniff"
+		?X-Frame-Options "DENY"
+		?Referrer-Policy "strict-origin-when-cross-origin"
+		?Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 		-Server
+		-X-Powered-By
 	}
 
 	# Ressources versionnées par Vite : cache long.

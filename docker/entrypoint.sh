@@ -11,4 +11,9 @@ if [ "${SKIP_LARAVEL_CACHE:-0}" != "1" ]; then
     php artisan event:cache
 fi
 
+# docs/14 R182 : en production, une configuration dangereuse empêche le démarrage.
+if [ "${APP_ENV:-production}" = "production" ]; then
+    php artisan sgdc:preflight
+fi
+
 exec "$@"

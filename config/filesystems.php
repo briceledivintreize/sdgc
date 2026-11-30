@@ -35,7 +35,9 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // docs/14 §5 : pas de routes /storage/{path} (lecture et dépôt par URL signée) :
+            // l'application ne s'en sert pas ; les images passent par /media (R63).
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],
@@ -47,6 +49,28 @@ return [
             'visibility' => 'public',
             'throw' => false,
             'report' => false,
+        ],
+
+        // Sauvegardes (docs/14 R173). Local : préproduction et essais seulement, sous
+        // storage/backups (hors de storage/app, qui est lui-même sauvegardé).
+        'backups-local' => [
+            'driver' => 'local',
+            'root' => storage_path('backups'),
+            'throw' => true,
+        ],
+
+        // Production : stockage compatible S3 hors du serveur principal (§23.3).
+        'backups-s3' => [
+            'driver' => 's3',
+            'key' => env('BACKUP_S3_KEY'),
+            'secret' => env('BACKUP_S3_SECRET'),
+            'region' => env('BACKUP_S3_REGION', 'us-east-1'),
+            'bucket' => env('BACKUP_S3_BUCKET'),
+            'endpoint' => env('BACKUP_S3_ENDPOINT'),
+            'use_path_style_endpoint' => (bool) env('BACKUP_S3_PATH_STYLE', false),
+            'root' => env('BACKUP_S3_ROOT', 'sgdc'),
+            'visibility' => 'private',
+            'throw' => true,
         ],
 
         's3' => [

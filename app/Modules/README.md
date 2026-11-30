@@ -15,6 +15,7 @@ Un module est créé **au moment où sa phase commence**, et pas avant : on ne c
 | Messaging (notifications) | 6 (**créé**). La livraison est portée par `Ordering` (docs/01 §7.2, précision Phase 6) |
 | Billing, CashRegister, Analytics | 7 (**créés**) |
 | Messaging (chat), Inventory | 9 (**créés** : chat dans `Messaging`, module `Inventory`) |
+| Operations (sauvegardes, supervision, contrôle de configuration) | Préproduction (**créé**, docs/14) |
 | EdgeSync | 10 |
 
 ## Structure d'un module

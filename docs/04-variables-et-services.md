@@ -99,13 +99,21 @@ Sans Reverb (`BROADCAST_CONNECTION=log`), les écrans s'actualisent toutes les 1
 
 | Variable | Exemple | Oblig. |
 |---|---|---|
-| `LOG_CHANNEL` / `LOG_STACK` | `stack` / `daily,stderr` | O |
+| `LOG_CHANNEL` / `LOG_STACK` | `stack` / `stderr` en conteneur | O |
 | `LOG_LEVEL` | `debug` en local, `info` en production | O |
-| `LOG_FORMAT` | `json` en production (logs structurés, §13.2) | P |
-| `ERROR_TRACKING_DSN` 🔒 | selon l'outil retenu | — |
-| `BACKUP_DISK` | disque distant | P |
-| `BACKUP_ENCRYPTION_PASSWORD` 🔒 | — | P |
-| `BACKUP_RETENTION_DAYS` | `30` | P |
+| `LOG_STDERR_FORMATTER` | `Monolog\Formatter\JsonFormatter` en production (journaux structurés, §13.2) | P |
+| `LOG_ALERT_WEBHOOK_URL` 🔒 | webhook compatible Slack : alertes critiques (docs/14 R179) | P |
+| `SLOW_REQUEST_MS` | `1000` (docs/14 R180) | — |
+| `HEALTH_CHECK_TOKEN` 🔒 | 32 caractères ou plus : `GET /api/v1/system/health` (docs/14 R178) | P |
+| `BACKUP_DISK` | `backups-local` (essais) ou `backups-s3` (production, exigé) | P |
+| `BACKUP_ENCRYPTION_KEY` 🔒 | `php artisan sgdc:backup:key` ; copie conservée hors du serveur | P |
+| `BACKUP_RETENTION_DAYS` | `14` | — |
+| `BACKUP_VERIFY_DATABASE` | `sgdc_restore_check` : base de restauration de contrôle | P |
+| `BACKUP_PG_BIN_DIR` | dossier de `pg_dump` 18 (vide : `PATH`) | — |
+| `BACKUP_S3_ENDPOINT`, `_REGION`, `_BUCKET`, `_ROOT`, `_PATH_STYLE` | stockage compatible S3 des sauvegardes | P |
+| `BACKUP_S3_KEY` / `BACKUP_S3_SECRET` 🔒 | identifiants de ce stockage | P |
+
+Détails, procédures et contrôles : [14-preproduction.md](14-preproduction.md).
 
 ### Phases ultérieures (non créées avant la phase concernée)
 

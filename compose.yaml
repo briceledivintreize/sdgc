@@ -24,6 +24,8 @@ x-app: &app
       condition: service_healthy
   volumes:
     - storage:/var/www/html/storage/app
+    # Sauvegardes locales (préproduction seulement ; en production : BACKUP_DISK=backups-s3).
+    - backups:/var/www/html/storage/backups
 
 services:
   app:
@@ -70,6 +72,8 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD doit être défini dans .env}
     volumes:
       - pgdata:/var/lib/postgresql
+      # docs/14 R175 : base dédiée aux restaurations de contrôle (créée au premier démarrage).
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-sgdc} -d ${DB_DATABASE:-sgdc}"]
       interval: 5s
@@ -92,6 +96,7 @@ services:
     restart: unless-stopped
 
 volumes:
+  backups:
   pgdata:
   redisdata:
   storage:

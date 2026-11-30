@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Modules\Operations\Http\Middleware\SecurityHeaders;
+use App\Modules\Operations\Http\Middleware\SlowRequestLog;
 use App\Support\Errors\BusinessRuleViolation;
 use App\Support\Http\ProblemDetails;
 use Illuminate\Foundation\Application;
@@ -23,6 +25,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // Limiteur « api » défini dans AppServiceProvider (cahier §15.1 : rate limiting).
+        // docs/14 R180, R181 : requêtes lentes et en-têtes de sécurité, sur toutes les réponses.
+        $middleware->append([SlowRequestLog::class, SecurityHeaders::class]);
         $middleware->throttleApi();
         // Authentification du personnel par cookie de session + CSRF (Sanctum SPA).
         $middleware->statefulApi();

@@ -152,6 +152,15 @@
 
 Vérifier les 11 critères du §21.4 : **fait**, voir [12-pwa-reseau.md](12-pwa-reseau.md) §6. Ensuite, réaliser un socle minimal de préproduction (sauvegardes testées, supervision, HTTPS, audit de sécurité de base) **avant** le pilote dans un établissement réel. Les corrections issues du terrain sont prioritaires sur la Phase 9.
 
+**Socle de préproduction** — *réalisé le 30/11/2026, règles R172 à R184 dans [14-preproduction.md](14-preproduction.md)*
+- [x] Sauvegardes quotidiennes chiffrées (base et fichiers), rétention, stockage compatible S3 hors du serveur.
+- [x] Restauration de contrôle hebdomadaire, complète, comparée au manifeste table par table.
+- [x] Supervision : état détaillé sur jeton, alertes critiques, requêtes lentes, battement de l'ordonnanceur.
+- [x] HTTPS (Caddy), en-têtes de sécurité et CSP, contrôle de configuration bloquant au démarrage.
+- [x] Audit de base : dépendances en CI, revue du §17 avec ses écarts.
+
+**Reste avant le pilote** : VPS et domaine (D3), stockage S3 réel, premier déploiement de staging et restauration sur ce serveur, pays, devise et taxes (D2), politique de conservation des données (D7, [14-preproduction.md](14-preproduction.md) §5).
+
 ## Phase 9 — Chat, stocks et analytics (V1.1)
 
 **Contenu** — *réalisé le 30/11/2026, règles R157 à R171 dans [13-chat-stocks-analytics.md](13-chat-stocks-analytics.md)*

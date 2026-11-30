@@ -37,18 +37,27 @@ jobs:
       DB_HOST: 127.0.0.1
       DB_USERNAME: sgdc
       DB_PASSWORD: ci-test-only
+      # docs/14 R172, R175 : outils PostgreSQL 18, comme le serveur.
+      BACKUP_PG_BIN_DIR: /usr/lib/postgresql/18/bin
     steps:
       - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ env.PHP_VERSION }}
-          extensions: pdo_pgsql, pgsql, intl, gd, zip, bcmath
+          extensions: pdo_pgsql, pgsql, intl, gd, zip, bcmath, sodium
           coverage: none
+      # Sauvegardes (docs/14) : pg_dump et pg_restore 18, et la base de restauration de contrôle.
+      - run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y --no-install-recommends postgresql-client-18
+          PGPASSWORD=ci-test-only /usr/lib/postgresql/18/bin/psql -h 127.0.0.1 -U sgdc -d sgdc_testing -c 'CREATE DATABASE sgdc_restore_check'
       - uses: actions/cache@v6
         with:
           path: vendor
           key: composer-${{ hashFiles('composer.lock') }}
       - run: composer install --no-interaction --no-progress --prefer-dist
+      # docs/14 R183 : aucune vulnérabilité connue dans les dépendances PHP.
+      - run: composer audit
       - run: cp .env.example .env && php artisan key:generate
       - run: vendor/bin/pint --test
       - run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress
@@ -64,6 +73,8 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
       - run: npm ci
+      # docs/14 R183 : aucune vulnérabilité élevée ou critique dans les dépendances livrées.
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm run lint
       - run: npm run format:check
       - run: npm run typecheck

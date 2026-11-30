@@ -56,7 +56,11 @@ return [
 
         'stack' => [
             'driver' => 'stack',
-            'channels' => explode(',', (string) env('LOG_STACK', 'single')),
+            // R179 : le canal « alerts » s'ajoute de lui-même quand un webhook est configuré.
+            'channels' => array_values(array_filter([
+                ...explode(',', (string) env('LOG_STACK', 'single')),
+                env('LOG_ALERT_WEBHOOK_URL') ? 'alerts' : null,
+            ])),
             'ignore_exceptions' => false,
         ],
 
@@ -113,6 +117,17 @@ return [
             ],
             'formatter' => env('LOG_STDERR_FORMATTER'),
             'processors' => [PsrLogMessageProcessor::class],
+        ],
+
+        // R179 : alertes critiques (échec de sauvegarde, état dégradé) vers un webhook
+        // compatible Slack. Aucun secret dans les messages.
+        'alerts' => [
+            'driver' => 'slack',
+            'url' => env('LOG_ALERT_WEBHOOK_URL'),
+            'username' => env('LOG_ALERT_USERNAME', 'SGDC'),
+            'emoji' => ':rotating_light:',
+            'level' => 'critical',
+            'replace_placeholders' => true,
         ],
 
         'syslog' => [

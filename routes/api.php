@@ -28,6 +28,7 @@ use App\Modules\Inventory\Http\Controllers\StockController;
 use App\Modules\KitchenBar\Http\Controllers\StationAccessController;
 use App\Modules\Messaging\Http\Controllers\ConversationController;
 use App\Modules\Messaging\Http\Controllers\NotificationController;
+use App\Modules\Operations\Http\Controllers\HealthController;
 use App\Modules\Ordering\Http\Controllers\OrderActionController;
 use App\Modules\Ordering\Http\Controllers\OrderController;
 use App\Modules\Ordering\Http\Controllers\PublicOrderController;
@@ -50,6 +51,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('api.v1.')->group(function (): void {
     Route::get('system/status', SystemStatusController::class)->name('system.status');
+    // docs/14 R178 : état détaillé pour la supervision, sur jeton (404 sinon).
+    Route::get('system/health', HealthController::class)->name('system.health');
 
     // --- Authentification du personnel (session Sanctum) -----------------------
     Route::prefix('auth')->name('auth.')->group(function (): void {
