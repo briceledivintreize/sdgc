@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\SystemStatusController;
 use App\Modules\AuditSecurity\Http\Controllers\AuditLogController;
+use App\Modules\Catalog\Http\Controllers\CategoryController;
+use App\Modules\Catalog\Http\Controllers\ProductController;
+use App\Modules\Catalog\Http\Controllers\StationController;
 use App\Modules\Establishments\Http\Controllers\EstablishmentController;
 use App\Modules\Establishments\Http\Controllers\EstablishmentSettingsController;
 use App\Modules\FloorManagement\Http\Controllers\AreaController;
@@ -14,6 +17,7 @@ use App\Modules\IdentityAccess\Http\Controllers\InvitationController;
 use App\Modules\IdentityAccess\Http\Controllers\PublicInvitationController;
 use App\Modules\IdentityAccess\Http\Controllers\RoleController;
 use App\Modules\IdentityAccess\Http\Controllers\TeamController;
+use App\Modules\PricingTaxes\Http\Controllers\TaxRuleController;
 use App\Modules\QrAccess\Http\Controllers\PublicQrController;
 use App\Modules\QrAccess\Http\Controllers\QrCodeController;
 use Illuminate\Support\Facades\Route;
@@ -108,6 +112,34 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::post('tables/{table}/qr-codes', [QrCodeController::class, 'store'])->name('tables.qr-codes.store');
                 Route::get('qr-codes/{qrCode}/image', [QrCodeController::class, 'image'])->name('qr-codes.image');
                 Route::delete('qr-codes/{qrCode}', [QrCodeController::class, 'destroy'])->name('qr-codes.destroy');
+
+                // --- Catalogue (Phase 3) ---
+                Route::get('preparation-stations', [StationController::class, 'index'])->name('stations.index');
+                Route::post('preparation-stations', [StationController::class, 'store'])->name('stations.store');
+                Route::patch('preparation-stations/{station}', [StationController::class, 'update'])->name('stations.update');
+                Route::delete('preparation-stations/{station}', [StationController::class, 'destroy'])->name('stations.destroy');
+
+                Route::get('tax-rules', [TaxRuleController::class, 'index'])->name('tax-rules.index');
+                Route::post('tax-rules', [TaxRuleController::class, 'store'])->name('tax-rules.store');
+                Route::patch('tax-rules/{taxRule}', [TaxRuleController::class, 'update'])->name('tax-rules.update');
+                Route::delete('tax-rules/{taxRule}', [TaxRuleController::class, 'destroy'])->name('tax-rules.destroy');
+
+                Route::get('categories', [CategoryController::class, 'index'])->name('categories.index');
+                Route::post('categories', [CategoryController::class, 'store'])->name('categories.store');
+                Route::patch('categories/{category}', [CategoryController::class, 'update'])->name('categories.update');
+                Route::delete('categories/{category}', [CategoryController::class, 'destroy'])->name('categories.destroy');
+                Route::post('categories/{category}/image', [CategoryController::class, 'uploadImage'])->name('categories.image.store');
+                Route::delete('categories/{category}/image', [CategoryController::class, 'deleteImage'])->name('categories.image.destroy');
+
+                Route::get('products', [ProductController::class, 'index'])->name('products.index');
+                Route::post('products', [ProductController::class, 'store'])->name('products.store');
+                Route::get('products/{product}', [ProductController::class, 'show'])->name('products.show');
+                Route::patch('products/{product}', [ProductController::class, 'update'])->name('products.update');
+                Route::delete('products/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
+                Route::put('products/{product}/availability', [ProductController::class, 'availability'])->name('products.availability');
+                Route::put('products/{product}/options/{option}/availability', [ProductController::class, 'optionAvailability'])->name('products.options.availability');
+                Route::post('products/{product}/image', [ProductController::class, 'uploadImage'])->name('products.image.store');
+                Route::delete('products/{product}/image', [ProductController::class, 'deleteImage'])->name('products.image.destroy');
             });
     });
 });

@@ -5,15 +5,21 @@ declare(strict_types=1);
 namespace App\Modules\Establishments\Actions;
 
 use App\Modules\AuditSecurity\Contracts\AuditLogger;
+use App\Modules\Catalog\Contracts\CatalogStats;
 use App\Modules\Establishments\Models\Establishment;
+use App\Support\Errors\BusinessRuleViolation;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Modifie la fiche d'un établissement. Le slug ne change jamais (règle R6).
+ * Modifie la fiche d'un établissement. Le slug ne change jamais (règle R6) ; la
+ * devise est figée dès que le catalogue contient un produit (R47).
  */
 final readonly class UpdateEstablishment
 {
-    public function __construct(private AuditLogger $audit) {}
+    public function __construct(
+        private AuditLogger $audit,
+        private CatalogStats $catalog,
+    ) {}
 
     /** @param array<string, mixed> $changes champs déjà validés */
     public function __invoke(string $userId, Establishment $establishment, array $changes): Establishment
@@ -27,6 +33,14 @@ final readonly class UpdateEstablishment
             }
 
             $establishment->fill($changes);
+
+            if ($establishment->isDirty('currency') && $this->catalog->hasProducts($establishment->id)) {
+                throw new BusinessRuleViolation(
+                    'currency_locked',
+                    'La devise ne peut plus changer : des prix sont déjà enregistrés dans cette devise.',
+                    409,
+                );
+            }
 
             if (! $establishment->isDirty()) {
                 return $establishment;

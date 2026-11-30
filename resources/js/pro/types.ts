@@ -143,6 +143,7 @@ export interface QrCode {
 
 export interface EstablishmentSettings {
     tables: { allow_shared_sessions: boolean; status_after_close: 'available' | 'cleaning' };
+    pricing: { prices_include_tax: boolean };
 }
 
 export interface AuditEntry {
@@ -154,4 +155,115 @@ export interface AuditEntry {
     before: Record<string, unknown> | null;
     after: Record<string, unknown> | null;
     created_at: string;
+}
+
+// --- Catalogue (Phase 3, docs/07-catalogue.md) -------------------------------
+
+/** Texte traduisible : {"fr": "…", "en": "…"}. */
+export type Translatable = Partial<Record<'fr' | 'en', string>>;
+
+/** Montant : entier en unité mineure + forme décimale exacte. */
+export interface MoneyAmount {
+    amount: number;
+    currency: string;
+    decimal: string;
+}
+
+export type ProductStatus = 'available' | 'sold_out' | 'hidden';
+export type StationType = 'kitchen' | 'bar' | 'pastry' | 'pickup' | 'other';
+
+export interface PreparationStation {
+    id: string;
+    name: string;
+    station_type: StationType;
+    is_default: boolean;
+    status: 'active' | 'inactive';
+    sort_order: number;
+}
+
+export interface TaxRule {
+    id: string;
+    name: string;
+    rate: string;
+    rate_basis_points: number;
+    is_default: boolean;
+    status: 'active' | 'inactive';
+}
+
+export interface Category {
+    id: string;
+    parent_id: string | null;
+    name: Translatable;
+    description: Translatable | null;
+    image: { large: string; small: string } | null;
+    image_status: string;
+    sort_order: number;
+    status: 'active' | 'hidden';
+}
+
+export interface ProductSummary {
+    id: string;
+    category_id: string;
+    name: Translatable;
+    description: Translatable | null;
+    price: MoneyAmount;
+    availability_status: ProductStatus;
+    orderable_now: boolean;
+    unavailable_reason: string | null;
+    image: { large: string; small: string } | null;
+    image_status: 'none' | 'processing' | 'ready' | 'failed';
+    sku: string | null;
+    preparation_station_id: string | null;
+    tax_rule_id: string | null;
+    preparation_time_minutes: number | null;
+    max_quantity_per_order: number | null;
+    allergens: string[];
+    tags: string[];
+    sort_order: number;
+    option_groups_count: number | null;
+}
+
+export interface ProductOption {
+    id?: string;
+    name: Translatable;
+    price_delta: MoneyAmount | string;
+    availability_status: 'available' | 'sold_out';
+}
+
+export interface ProductOptionGroup {
+    id?: string;
+    name: Translatable;
+    selection_type: 'single' | 'multiple';
+    is_required: boolean;
+    min_selections: number;
+    max_selections: number;
+    options: ProductOption[];
+}
+
+export interface AvailabilityWindow {
+    weekday: number;
+    starts_at: string;
+    ends_at: string;
+}
+
+/** Saisie d'un groupe d'options dans l'éditeur (textes dans la langue de l'établissement). */
+export interface EditableOption {
+    name: string;
+    price_delta: string;
+    availability_status: 'available' | 'sold_out';
+}
+
+export interface EditableGroup {
+    name: string;
+    selection_type: 'single' | 'multiple';
+    is_required: boolean;
+    min_selections: number;
+    max_selections: number;
+    options: EditableOption[];
+}
+
+export interface ProductDetail extends ProductSummary {
+    option_groups: ProductOptionGroup[];
+    availability_windows: AvailabilityWindow[];
+    area_ids: string[];
 }

@@ -24,6 +24,7 @@ final class EstablishmentSettingsController extends Controller
     /** @var array<string, Permission> groupe de paramètres => permission requise */
     private const GROUP_PERMISSIONS = [
         'tables' => Permission::FloorManage,
+        'pricing' => Permission::TaxesManage,
     ];
 
     public function show(Request $request, EstablishmentDirectory $establishments): JsonResponse
@@ -43,6 +44,8 @@ final class EstablishmentSettingsController extends Controller
             'tables' => ['sometimes', 'array:allow_shared_sessions,status_after_close'],
             'tables.allow_shared_sessions' => ['sometimes', 'boolean:strict'],
             'tables.status_after_close' => ['sometimes', Rule::in(EstablishmentSettings::STATUS_AFTER_CLOSE)],
+            'pricing' => ['sometimes', 'array:prices_include_tax'],
+            'pricing.prices_include_tax' => ['sometimes', 'boolean:strict'],
         ]);
 
         foreach (array_keys($data) as $group) {

@@ -67,10 +67,20 @@ enum SystemRole: string
             self::FloorManager => [
                 Permission::EstablishmentView, Permission::TeamView,
                 Permission::FloorView, Permission::FloorManage, Permission::TablesOperate, Permission::QrManage,
+                Permission::CatalogView, Permission::ProductsToggleAvailability,
             ],
-            self::Waiter, self::Cashier => [Permission::EstablishmentView, Permission::FloorView, Permission::TablesOperate],
-            self::Auditor => [Permission::EstablishmentView, Permission::TeamView, Permission::AuditView, Permission::FloorView],
-            self::Kitchen, self::Bar, self::StockManager => [Permission::EstablishmentView],
+            self::Waiter => [
+                Permission::EstablishmentView, Permission::FloorView, Permission::TablesOperate,
+                Permission::CatalogView, Permission::ProductsToggleAvailability,
+            ],
+            self::Cashier => [Permission::EstablishmentView, Permission::FloorView, Permission::TablesOperate, Permission::CatalogView],
+            self::Auditor => [
+                Permission::EstablishmentView, Permission::TeamView, Permission::AuditView, Permission::FloorView, Permission::CatalogView,
+            ],
+            self::Kitchen, self::Bar => [Permission::EstablishmentView, Permission::CatalogView, Permission::ProductsToggleAvailability],
+            self::StockManager => [
+                Permission::EstablishmentView, Permission::CatalogView, Permission::CatalogManage, Permission::ProductsToggleAvailability,
+            ],
         };
     }
 }

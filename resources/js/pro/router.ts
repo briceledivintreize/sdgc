@@ -52,6 +52,21 @@ export const router = createRouter({
                     component: () => import('./pages/establishment/FloorPage.vue'),
                 },
                 {
+                    path: 'menu',
+                    name: 'establishment.menu',
+                    component: () => import('./pages/establishment/MenuPage.vue'),
+                },
+                {
+                    path: 'menu/reglages',
+                    name: 'establishment.menu.settings',
+                    component: () => import('./pages/establishment/MenuSettingsPage.vue'),
+                },
+                {
+                    path: 'menu/produits/:productId',
+                    name: 'establishment.menu.product',
+                    component: () => import('./pages/establishment/ProductEditorPage.vue'),
+                },
+                {
                     path: 'equipe',
                     name: 'establishment.team',
                     component: () => import('./pages/establishment/TeamPage.vue'),

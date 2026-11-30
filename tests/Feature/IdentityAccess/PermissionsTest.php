@@ -16,14 +16,45 @@ use Illuminate\Support\Facades\DB;
 | Rôles et permissions (cahier §11.2 ; docs/05-roles-permissions.md §1 à §3).
 */
 
-it('installe les 9 rôles système avec leurs permissions', function (): void {
+/** Permissions d'un rôle système telles que définies dans le code (source de vérité). */
+function declaredPermissions(SystemRole $role): array
+{
+    return collect($role->permissions())->map->value->sort()->values()->all();
+}
+
+it('installe les 9 rôles système avec exactement leurs permissions déclarées', function (): void {
     expect(Role::query()->where('is_system', true)->pluck('key')->sort()->values()->all())
         ->toBe(collect(SystemRole::cases())->map->value->sort()->values()->all());
 
-    expect(systemRole(SystemRole::Owner)->permissionKeys())->toBe(collect(Permission::keys())->sort()->values()->all())
-        ->and(systemRole(SystemRole::Waiter)->permissionKeys())->toBe(['establishment.view', 'floor.view', 'tables.operate'])
-        ->and(systemRole(SystemRole::Kitchen)->permissionKeys())->toBe(['establishment.view'])
-        ->and(systemRole(SystemRole::Auditor)->permissionKeys())->toBe(['audit.view', 'establishment.view', 'floor.view', 'team.view']);
+    foreach (SystemRole::cases() as $role) {
+        expect(systemRole($role)->permissionKeys())->toBe(declaredPermissions($role));
+    }
+
+    expect(systemRole(SystemRole::Owner)->permissionKeys())->toBe(collect(Permission::keys())->sort()->values()->all());
+});
+
+it('respecte les garanties essentielles de chaque rôle (§11.2)', function (): void {
+    $has = fn (SystemRole $role, string $permission): bool => in_array($permission, declaredPermissions($role), true);
+
+    // Le personnel de service ne gère ni l'équipe, ni les rôles, ni les taxes.
+    foreach ([SystemRole::Waiter, SystemRole::Kitchen, SystemRole::Bar, SystemRole::Cashier] as $role) {
+        expect($has($role, 'team.invite'))->toBeFalse()
+            ->and($has($role, 'team.manage'))->toBeFalse()
+            ->and($has($role, 'roles.manage'))->toBeFalse()
+            ->and($has($role, 'taxes.manage'))->toBeFalse()
+            ->and($has($role, 'catalog.manage'))->toBeFalse();
+    }
+
+    // L'auditeur ne modifie rien.
+    expect(collect(declaredPermissions(SystemRole::Auditor))->every(fn (string $p): bool => str_ends_with($p, '.view')))->toBeTrue();
+
+    // Seul le propriétaire détient une permission de portée organisation.
+    expect($has(SystemRole::Manager, 'establishments.create'))->toBeFalse()
+        ->and($has(SystemRole::Owner, 'establishments.create'))->toBeTrue();
+
+    // La cuisine et le bar peuvent marquer un produit épuisé (§6.4).
+    expect($has(SystemRole::Kitchen, 'products.toggle_availability'))->toBeTrue()
+        ->and($has(SystemRole::Bar, 'products.toggle_availability'))->toBeTrue();
 });
 
 it('synchronise de façon idempotente', function (): void {
@@ -40,8 +71,12 @@ it('cumule les permissions de plusieurs rôles dans un établissement (§11.2)',
     [, $establishment] = ownerWithEstablishment();
     $user = memberOf($establishment, SystemRole::Kitchen, SystemRole::Auditor);
 
-    expect(app(Authorizer::class)->permissionsIn($user->id, $establishment->id))
-        ->toBe(['audit.view', 'establishment.view', 'floor.view', 'team.view']);
+    $expected = collect([...declaredPermissions(SystemRole::Kitchen), ...declaredPermissions(SystemRole::Auditor)])
+        ->unique()->sort()->values()->all();
+
+    expect(app(Authorizer::class)->permissionsIn($user->id, $establishment->id))->toBe($expected)
+        // Le cumul apporte à la fois audit.view (auditeur) et products.toggle_availability (cuisine).
+        ->toContain('audit.view', 'products.toggle_availability');
 });
 
 it('ne donne aucun droit dans un autre établissement de la même organisation (§11.2)', function (): void {

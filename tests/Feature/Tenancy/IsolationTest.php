@@ -53,6 +53,30 @@ function establishmentRoutes(): array
         ['POST', "/tables/{$uuid}/qr-codes"],
         ['GET', "/qr-codes/{$uuid}/image"],
         ['DELETE', "/qr-codes/{$uuid}"],
+        // Phase 3 — catalogue
+        ['GET', '/preparation-stations'],
+        ['POST', '/preparation-stations'],
+        ['PATCH', "/preparation-stations/{$uuid}"],
+        ['DELETE', "/preparation-stations/{$uuid}"],
+        ['GET', '/tax-rules'],
+        ['POST', '/tax-rules'],
+        ['PATCH', "/tax-rules/{$uuid}"],
+        ['DELETE', "/tax-rules/{$uuid}"],
+        ['GET', '/categories'],
+        ['POST', '/categories'],
+        ['PATCH', "/categories/{$uuid}"],
+        ['DELETE', "/categories/{$uuid}"],
+        ['POST', "/categories/{$uuid}/image"],
+        ['DELETE', "/categories/{$uuid}/image"],
+        ['GET', '/products'],
+        ['POST', '/products'],
+        ['GET', "/products/{$uuid}"],
+        ['PATCH', "/products/{$uuid}"],
+        ['DELETE', "/products/{$uuid}"],
+        ['PUT', "/products/{$uuid}/availability"],
+        ['PUT', "/products/{$uuid}/options/{$uuid}/availability"],
+        ['POST', "/products/{$uuid}/image"],
+        ['DELETE', "/products/{$uuid}/image"],
     ];
 }
 
@@ -111,6 +135,24 @@ it('refuse les objets de B adressés à travers l’établissement A (zones, tab
     $as->deleteJson(establishmentApi($a, "/qr-codes/{$qrB}"))->assertNotFound();
     $as->postJson(establishmentApi($a, '/qr-codes/printed'), ['qr_code_ids' => [$qrB]])->assertOk()->assertJsonPath('data.marked', 0);
     $as->get(establishmentApi($a, '/qr-codes/sheet?table_ids[]='.$tableB), ['Accept' => 'application/json'])->assertStatus(422);
+});
+
+it('refuse les objets du catalogue de B adressés à travers l’établissement A', function (): void {
+    [$ownerA, $a] = ownerWithEstablishment('A');
+    [$ownerB, $b] = ownerWithEstablishment('B');
+    [$stationB, $categoryB] = catalogBasics($b, $ownerB);
+    $productB = $this->actingAs($ownerB, 'sanctum')->postJson(establishmentApi($b, '/products'), productPayload($categoryB))->json('data.id');
+    $taxB = $this->actingAs($ownerB, 'sanctum')->postJson(establishmentApi($b, '/tax-rules'), ['name' => 'TVA', 'rate' => '18'])->json('data.id');
+
+    $as = $this->actingAs($ownerA, 'sanctum');
+    $as->getJson(establishmentApi($a, "/products/{$productB}"))->assertNotFound();
+    $as->patchJson(establishmentApi($a, "/products/{$productB}"), ['base_price' => '1'])->assertNotFound();
+    $as->putJson(establishmentApi($a, "/products/{$productB}/availability"), ['status' => 'sold_out'])->assertNotFound();
+    $as->deleteJson(establishmentApi($a, "/products/{$productB}"))->assertNotFound();
+    $as->patchJson(establishmentApi($a, "/categories/{$categoryB}"), ['status' => 'hidden'])->assertNotFound();
+    $as->patchJson(establishmentApi($a, "/preparation-stations/{$stationB}"), ['name' => 'Piraté'])->assertNotFound();
+    $as->patchJson(establishmentApi($a, "/tax-rules/{$taxB}"), ['rate' => '0'])->assertNotFound();
+    $as->getJson(establishmentApi($a, '/products'))->assertJsonCount(0, 'data');
 });
 
 it('ne laisse fuiter aucune donnée de B dans les listes de A', function (): void {

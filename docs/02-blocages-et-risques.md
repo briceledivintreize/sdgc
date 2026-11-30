@@ -41,6 +41,12 @@ Dans les deux cas, l'image Docker de production est construite et testée **en C
 
 Le cahier rappelle que les règles légales et fiscales doivent être validées par pays (§17, §25.13). Elles resteront des données administrables.
 
+**Application en Phase 3 (30/11/2026), sans réponse reçue** :
+- la valeur par défaut annoncée s'applique : **prix TTC**, réglable par établissement (`pricing.prices_include_tax`) ;
+- aucun taux n'est préchargé : chaque établissement saisit les siens.
+
+**Restent à confirmer avant le pilote** : le pays, la devise, les taux et les frais de service éventuels.
+
 ### D3 — Hébergement Git, domaine et VPS (avant la fin de la Phase 0)
 
 - Forge Git : **décidé le 29/11/2026 → GitHub, dépôt `briceledivintreize/sdgc` (public)**, CI GitHub Actions. Le dépôt étant public, rien de personnel ni de secret ne doit y figurer (§0.1 r.6).

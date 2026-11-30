@@ -28,7 +28,8 @@ it('modifie les rôles d’un membre et journalise le changement', function (): 
     ])->assertNoContent();
 
     $this->actingAs($member, 'sanctum')->getJson(establishmentApi($establishment))
-        ->assertJsonPath('data.my_permissions', ['establishment.view', 'floor.manage', 'floor.view', 'qr.manage', 'tables.operate', 'team.view']);
+        ->assertJsonPath('data.my_permissions', collect([...SystemRole::FloorManager->permissions(), ...SystemRole::Cashier->permissions()])
+            ->map->value->unique()->sort()->values()->all());
 
     $this->actingAs($owner, 'sanctum')->getJson(establishmentApi($establishment, '/audit-logs'))
         ->assertJsonPath('data.0.action', 'member.roles_changed')

@@ -74,17 +74,17 @@
 
 ## Phase 3 — Catalogue
 
-**Contenu**
-- Catégories et sous-catégories.
-- Produits (textes traduisibles, allergènes, tags, quantité maximale).
-- Images optimisées en WebP par tâche de file.
-- Groupes d'options (obligatoire, unique ou multiple, min/max) et options avec supplément.
-- Disponibilité : statut, plages horaires, zones.
-- Postes de préparation et routage.
-- Règles fiscales (D2), version du catalogue.
-- Action rapide « épuisé ».
+**Contenu** — *réalisé le 30/11/2026, règles R44 à R65 dans [07-catalogue.md](07-catalogue.md)*
+- [x] Catégories et sous-catégories (deux niveaux).
+- [x] Produits : textes traduisibles, allergènes, tags, quantité maximale, référence, temps de préparation.
+- [x] Images réencodées en WebP par tâche de file, métadonnées (GPS) supprimées, servies par `/media`.
+- [x] Groupes d'options (obligatoire, unique ou multiple, min/max) et options avec supplément, enregistrés en un seul envoi.
+- [x] Disponibilité : brouillon / en vente / épuisé, catégorie masquée, plages horaires (y compris après minuit), zones.
+- [x] Postes de préparation et routage, avec poste par défaut. Publication refusée sans poste.
+- [x] Règles fiscales (D2 : TTC par défaut) et calcul en entiers testé ; version du catalogue ; devise figée dès le premier produit.
+- [x] Action rapide « épuisé » pour la cuisine, le bar et la salle.
 
-**Livrable** : un gérant publie et gère le menu.
+**Livrable** : un gérant publie et gère le menu. **Atteint**, vérifié par `tests/e2e/phase3-menu.spec.ts` en mobile et en tablette, photo comprise.
 **Tests** : validation des options ; disponibilité horaire ; produit sans poste ; changement de prix → incrément de version + audit.
 
 ## Phase 4 — Commandes

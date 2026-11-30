@@ -29,6 +29,12 @@ enum Permission: string
     case TablesOperate = 'tables.operate';
     case QrManage = 'qr.manage';
 
+    // Phase 3 — catalogue (docs/07-catalogue.md §2)
+    case CatalogView = 'catalog.view';
+    case CatalogManage = 'catalog.manage';
+    case ProductsToggleAvailability = 'products.toggle_availability';
+    case TaxesManage = 'taxes.manage';
+
     public function scope(): PermissionScope
     {
         return match ($this) {

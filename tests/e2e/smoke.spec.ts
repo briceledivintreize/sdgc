@@ -25,7 +25,7 @@ test('le bundle client ne contient pas le code de l’espace professionnel', asy
 
     expect(scripts.some((url) => /\/assets\/client-[\w-]+\.js$/.test(url))).toBe(true);
     const proChunk =
-        /\/assets\/(pro|EstablishmentLayout|(Login|Register|Invitation|Establishments|CreateEstablishment|Overview|Floor|Team|Roles|Audit)Page|TableCard)-[\w-]+\.js$/;
+        /\/assets\/(pro|EstablishmentLayout|(Login|Register|Invitation|Establishments|CreateEstablishment|Overview|Floor|Menu|MenuSettings|ProductEditor|Team|Roles|Audit)Page|TableCard|OptionGroupsEditor)-[\w-]+\.js$/;
     expect(scripts.filter((url) => proChunk.test(url))).toEqual([]);
 
     // Aucun texte des interfaces internes n'est envoyé au client (cahier §0.1 r.12).

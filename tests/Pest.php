@@ -106,6 +106,36 @@ function qrFor(Establishment $establishment, User $manager, string $tableId, str
     return [$data['id'], basename((string) $data['url'])];
 }
 
+/**
+ * Prépare un poste (cuisine) et une catégorie via l'API réelle ; renvoie [stationId, categoryId].
+ *
+ * @return array{0: string, 1: string}
+ */
+function catalogBasics(Establishment $establishment, User $manager, string $categoryName = 'Plats'): array
+{
+    $test = test();
+    $station = $test->actingAs($manager, 'sanctum')
+        ->postJson(establishmentApi($establishment, '/preparation-stations'), ['name' => 'Cuisine', 'station_type' => 'kitchen'])
+        ->assertCreated()->json('data.id');
+    $category = $test->actingAs($manager, 'sanctum')
+        ->postJson(establishmentApi($establishment, '/categories'), ['name' => ['fr' => $categoryName]])
+        ->assertCreated()->json('data.id');
+
+    return [$station, $category];
+}
+
+/** @return array<string, mixed> */
+function productPayload(string $categoryId, array $overrides = []): array
+{
+    return [
+        'category_id' => $categoryId,
+        'name' => ['fr' => 'Poulet DG', 'en' => 'Chicken DG'],
+        'description' => ['fr' => 'Poulet, plantain mûr, légumes'],
+        'base_price' => '6500',
+        ...$overrides,
+    ];
+}
+
 function api(string $path = ''): string
 {
     return '/api/v1'.$path;

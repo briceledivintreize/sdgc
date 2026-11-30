@@ -10,7 +10,7 @@ namespace App\Modules\Establishments\Data;
  * retombe sur sa valeur par défaut : « chaque paramètre doit avoir une valeur par
  * défaut raisonnable et une validation métier ».
  *
- * Chaque phase y ajoute ses paramètres (docs/06-salle-tables-qr.md §4…).
+ * Chaque phase y ajoute ses paramètres (docs/06 §4, docs/07 §4…).
  */
 final readonly class EstablishmentSettings
 {
@@ -21,12 +21,15 @@ final readonly class EstablishmentSettings
         public bool $allowSharedTableSessions = false,
         /** R29 : statut de la table après clôture de sa session. */
         public string $tableStatusAfterClose = 'available',
+        /** R59 / décision D2 : prix affichés taxes comprises (TTC). */
+        public bool $pricesIncludeTax = true,
     ) {}
 
     /** @param array<mixed> $raw */
     public static function fromArray(array $raw): self
     {
         $tables = is_array($raw['tables'] ?? null) ? $raw['tables'] : [];
+        $pricing = is_array($raw['pricing'] ?? null) ? $raw['pricing'] : [];
         $defaults = new self;
 
         $statusAfterClose = $tables['status_after_close'] ?? null;
@@ -38,16 +41,27 @@ final readonly class EstablishmentSettings
             tableStatusAfterClose: in_array($statusAfterClose, self::STATUS_AFTER_CLOSE, true)
                 ? $statusAfterClose
                 : $defaults->tableStatusAfterClose,
+            pricesIncludeTax: is_bool($pricing['prices_include_tax'] ?? null)
+                ? $pricing['prices_include_tax']
+                : $defaults->pricesIncludeTax,
         );
     }
 
-    /** @return array{tables: array{allow_shared_sessions: bool, status_after_close: string}} */
+    /**
+     * @return array{
+     *     tables: array{allow_shared_sessions: bool, status_after_close: string},
+     *     pricing: array{prices_include_tax: bool}
+     * }
+     */
     public function toArray(): array
     {
         return [
             'tables' => [
                 'allow_shared_sessions' => $this->allowSharedTableSessions,
                 'status_after_close' => $this->tableStatusAfterClose,
+            ],
+            'pricing' => [
+                'prices_include_tax' => $this->pricesIncludeTax,
             ],
         ];
     }

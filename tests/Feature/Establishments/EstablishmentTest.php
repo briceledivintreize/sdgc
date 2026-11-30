@@ -100,7 +100,9 @@ it('refuse la modification sans la permission (403), tout en autorisant la consu
     $waiter = memberOf($establishment, SystemRole::Waiter);
 
     $this->actingAs($waiter, 'sanctum')->getJson(establishmentApi($establishment))
-        ->assertOk()->assertJsonPath('data.my_permissions', ['establishment.view', 'floor.view', 'tables.operate']);
+        ->assertOk()
+        ->assertJsonPath('data.my_permissions', collect(SystemRole::Waiter->permissions())->map->value->sort()->values()->all())
+        ->assertJsonPath('data.my_permissions', fn (array $p): bool => ! in_array('establishment.update', $p, true));
 
     $this->actingAs($waiter, 'sanctum')->patchJson(establishmentApi($establishment), ['name' => 'Piraté'])
         ->assertStatus(403)->assertJsonPath('code', 'forbidden');

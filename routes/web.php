@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Catalog\Http\Controllers\MediaController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/pro');
 
-// Accès par QR Code. Le jeton est opaque ; sa résolution arrive en Phase 2.
+// Accès par QR Code. Le jeton est opaque, résolu par l'API (docs/06-salle-tables-qr.md).
 Route::view('/q/{token}', 'client')
     ->where('token', '[A-Za-z0-9_-]{16,128}')
     ->name('client.qr');
@@ -25,6 +26,11 @@ Route::view('/q/{token}', 'client')
 Route::view('/o/{trackingToken}', 'client')
     ->where('trackingToken', '[A-Za-z0-9_-]{16,128}')
     ->name('client.tracking');
+
+// Images du catalogue (R63) : uniquement des fichiers WebP du dossier catalog/.
+Route::get('/media/{path}', MediaController::class)
+    ->where('path', 'catalog/[0-9a-f-]{36}/(product|category)-[0-9a-f-]{36}-[a-z0-9]{8}-(1200|400)\.webp')
+    ->name('media');
 
 Route::view('/pro/{path?}', 'pro')
     ->where('path', '.*')

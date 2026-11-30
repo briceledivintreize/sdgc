@@ -23,6 +23,9 @@ return [
 
     'customer_session_ttl_minutes' => (int) env('CUSTOMER_SESSION_TTL_MINUTES', 360),
 
+    // Disque des images du catalogue (R63) : « local » ou un disque compatible S3.
+    'media_disk' => env('MEDIA_DISK', 'local'),
+
     // Durée de validité d'une invitation (règle R12).
     'invitation_ttl_days' => (int) env('INVITATION_TTL_DAYS', 7),
 

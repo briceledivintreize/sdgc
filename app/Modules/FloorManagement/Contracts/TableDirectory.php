@@ -20,4 +20,10 @@ interface TableDirectory
 
     /** @return list<string> identifiants des tables de l'établissement du contexte */
     public function idsInContext(): array;
+
+    /**
+     * @param  list<string>  $areaIds
+     * @return list<string> zones de l'établissement du contexte parmi celles demandées
+     */
+    public function existingAreaIds(array $areaIds): array;
 }

@@ -12,9 +12,10 @@ SaaS multi-établissements. Le client scanne le QR Code de sa table, commande de
 | 0 — Audit et fondations | **Terminée** : socle technique en place, CI au vert (backend, frontend, E2E, image Docker) |
 | 1 — Identité et multi-tenancy | **Terminée** : comptes du personnel, établissements, équipe, rôles et permissions, invitations, journal d'audit, isolation entre établissements |
 | 2 — Espaces, tables et QR Codes | **Terminée** : zones, tables, sessions de table, QR Codes (production et test, rotation, révocation, SVG/PNG, planche PDF), accès client par QR |
-| 3 — Catalogue | À venir |
+| 3 — Catalogue | **Terminée** : catégories, produits, options et suppléments, disponibilités (horaires, zones, épuisé), postes de préparation, taxes (TTC/HT), photos optimisées |
+| 4 — Commandes | À venir |
 
-Le menu et les commandes n'existent pas encore : le client qui scanne voit son établissement et sa table, et l'écran lui indique que la commande en ligne n'est pas ouverte (cahier §0.1 r.8). Les limites connues sont listées dans [`docs/05-roles-permissions.md`](docs/05-roles-permissions.md) §6 et [`docs/06-salle-tables-qr.md`](docs/06-salle-tables-qr.md) §5.
+Le menu se gère dans l'espace pro, mais n'est pas encore visible des clients, et la commande n'existe pas encore (Phase 4). Le client qui scanne voit son établissement et sa table, et l'écran lui indique que la commande en ligne n'est pas ouverte (cahier §0.1 r.8). Les limites connues sont listées dans les documents `docs/05` à `docs/07`.
 
 ## Stack
 

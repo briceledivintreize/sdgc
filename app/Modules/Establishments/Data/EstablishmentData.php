@@ -15,6 +15,7 @@ final readonly class EstablishmentData
         public string $locale = 'fr',
         public string $currency = 'XAF',
         public string $orderAcceptanceStatus = 'paused',
+        public string $timezone = 'UTC',
     ) {}
 
     public function isActive(): bool

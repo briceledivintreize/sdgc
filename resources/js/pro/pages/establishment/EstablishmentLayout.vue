@@ -26,6 +26,7 @@ const tabs = computed(() =>
     [
         { name: 'establishment.overview', label: t('pro.nav.overview'), permission: 'establishment.view' },
         { name: 'establishment.floor', label: t('pro.nav.floor'), permission: 'floor.view' },
+        { name: 'establishment.menu', label: t('pro.nav.menu'), permission: 'catalog.view' },
         { name: 'establishment.team', label: t('pro.nav.team'), permission: 'team.view' },
         { name: 'establishment.roles', label: t('pro.nav.roles'), permission: 'team.view' },
         { name: 'establishment.audit', label: t('pro.nav.audit'), permission: 'audit.view' },

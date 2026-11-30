@@ -31,6 +31,7 @@ final class EloquentEstablishmentDirectory implements EstablishmentDirectory
             $establishment->locale,
             $establishment->currency,
             $establishment->order_acceptance_status->value,
+            $establishment->timezone,
         );
     }
 

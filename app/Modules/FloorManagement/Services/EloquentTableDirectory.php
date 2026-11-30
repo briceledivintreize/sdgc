@@ -38,6 +38,11 @@ final readonly class EloquentTableDirectory implements TableDirectory, TableSess
         return Ids::of(ServiceTable::query()->pluck('id'));
     }
 
+    public function existingAreaIds(array $areaIds): array
+    {
+        return $areaIds === [] ? [] : Ids::of(Area::query()->whereIn('id', $areaIds)->pluck('id'));
+    }
+
     public function currentOpenSessionId(string $tableId): ?string
     {
         // Appelé depuis le parcours public : l'identifiant de table vient d'un jeton QR vérifié.
