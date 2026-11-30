@@ -6,6 +6,7 @@ import { createRouter, createWebHistory } from 'vue-router';
 export const router = createRouter({
     history: createWebHistory(),
     routes: [
+        { path: '/q', name: 'home', component: () => import('./pages/HomePage.vue') },
         { path: '/q/:token', name: 'qr', component: () => import('./pages/QrLandingPage.vue') },
         { path: '/q/:token/menu', name: 'menu', component: () => import('./pages/TableMenuPage.vue') },
         { path: '/q/:token/panier', name: 'cart', component: () => import('./pages/CartPage.vue') },

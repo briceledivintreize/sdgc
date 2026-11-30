@@ -14,12 +14,14 @@ import type { CustomerOrder } from '../types';
  * Mise à jour en temps réel quand la connexion le permet ; sinon actualisation
  * périodique, annoncée comme telle. Aucun délai n'est promis (§7.6, R106).
  */
-const { t, locale } = useI18n();
+const { t, d, locale } = useI18n();
 const route = useRoute();
 const trackingToken = String(route.params.trackingToken);
 
 const order = ref<CustomerOrder | null>(null);
 const notFound = ref(false);
+/** R150 : dernier état reçu, servi hors ligne par le service worker. */
+const cachedAt = ref<Date | null>(null);
 
 const ITEM_STYLES: Record<string, string> = {
     pending: 'bg-stone-100 text-stone-700',
@@ -32,10 +34,13 @@ const ITEM_STYLES: Record<string, string> = {
 async function resync(): Promise<boolean> {
     if (notFound.value) return false;
     try {
-        order.value = (
-            await apiFetch<{ data: CustomerOrder }>(`/public/orders/${encodeURIComponent(trackingToken)}`)
-        ).data;
-        return true;
+        const result = await apiFetch<{ data: CustomerOrder; meta?: { offline_cached_at?: string | null } }>(
+            `/public/orders/${encodeURIComponent(trackingToken)}`,
+        );
+        order.value = result.data;
+        cachedAt.value = result.meta?.offline_cached_at ? new Date(result.meta.offline_cached_at) : null;
+        // Une réponse du cache n'est pas une donnée fraîche : l'indicateur ne passe pas « à jour ».
+        return cachedAt.value === null;
     } catch (e) {
         if (e instanceof ApiError && e.status === 404) notFound.value = true;
         // Serveur injoignable : on garde le dernier état connu ; l'indicateur le signale.
@@ -75,6 +80,15 @@ const live = useLiveChannel({
                 data-testid="test-banner"
             >
                 {{ t('client.tracking.testOrder') }}
+            </p>
+
+            <p
+                v-if="cachedAt"
+                class="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900"
+                role="status"
+                data-testid="tracking-offline"
+            >
+                {{ t('live.offline') }} — {{ t('live.lastSync', { time: d(cachedAt, 'time') }) }}
             </p>
 
             <div class="mt-3 rounded-2xl bg-white p-6 text-center shadow-sm ring-1 ring-stone-200">

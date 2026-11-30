@@ -139,18 +139,18 @@
 
 ## Phase 8 — PWA et robustesse réseau
 
-**Contenu**
-- Installation PWA (`client` et `pro`), pré-cache de la coquille, menu en cache, panier local.
-- Bandeau de connexion ; renvoi manuel avec la même clé d'idempotence ; reprise après reconnexion.
-- Tests de déconnexion Playwright (mode hors ligne simulé).
-- Documentation des limites hors ligne (§23.4).
+**Contenu** — *réalisé le 30/11/2026, règles R146 à R156 dans [12-pwa-reseau.md](12-pwa-reseau.md)*
+- [x] Installation PWA (`client` et `pro`), pré-cache de la coquille, menu en cache, panier local.
+- [x] Bandeau de connexion ; renvoi manuel avec la même clé d'idempotence ; reprise après reconnexion.
+- [x] Tests de déconnexion Playwright (mode hors ligne simulé).
+- [x] Documentation des limites hors ligne (§23.4) : [12-pwa-reseau.md](12-pwa-reseau.md) §3.
 
-**Livrable** : mode dégradé clairement géré.
+**Livrable** : mode dégradé clairement géré. **Atteint**, vérifié par `tests/e2e/phase8-offline.spec.ts`.
 **Tests** : scénario 8 (perte d'Internet → aucune fausse confirmation) ; scénario E2E principal complet (§21.3) en mobile et tablette.
 
 ### Jalon MVP → pilote
 
-Vérifier les 11 critères du §21.4. Ensuite, réaliser un socle minimal de préproduction (sauvegardes testées, supervision, HTTPS, audit de sécurité de base) **avant** le pilote dans un établissement réel. Les corrections issues du terrain sont prioritaires sur la Phase 9.
+Vérifier les 11 critères du §21.4 : **fait**, voir [12-pwa-reseau.md](12-pwa-reseau.md) §6. Ensuite, réaliser un socle minimal de préproduction (sauvegardes testées, supervision, HTTPS, audit de sécurité de base) **avant** le pilote dans un établissement réel. Les corrections issues du terrain sont prioritaires sur la Phase 9.
 
 ## Phase 9 — Chat, stocks et analytics (V1.1)
 

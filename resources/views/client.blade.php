@@ -4,6 +4,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#0f766e">
+    {{-- PWA (docs/12-pwa-reseau.md R146) : manifeste et icône, sans ressource externe. --}}
+    <link rel="manifest" href="/manifest-client.json">
+    <link rel="icon" type="image/png" href="/icons/client-192.png">
+    <link rel="apple-touch-icon" href="/icons/client-192.png">
     <meta name="robots" content="noindex">
     <title>{{ config('app.name') }}</title>
     {{-- Bundle client minimal : aucune police externe, aucun code des interfaces internes. --}}

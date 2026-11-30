@@ -10,10 +10,10 @@ import { useMenu } from '../useMenu';
 import type { MenuProduct } from '../types';
 
 /** Menu public de la table (cahier §4.2, §4.3 ; R66 à R69). */
-const { t, locale } = useI18n();
+const { t, d, locale } = useI18n();
 const route = useRoute();
 const token = String(route.params.token);
-const { menu, loading, error, load } = useMenu();
+const { menu, loading, error, cachedAt, load } = useMenu();
 const cart = usePersistentCart(token);
 const open = ref<MenuProduct | null>(null);
 const activeCategory = ref<string | null>(null);
@@ -157,6 +157,15 @@ function scrollTo(categoryId: string): void {
                     {{ translated(s.category.name, locale) }}
                 </button>
             </nav>
+
+            <p
+                v-if="cachedAt"
+                class="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200"
+                role="status"
+                data-testid="menu-offline"
+            >
+                {{ t('client.offline.menu', { time: d(cachedAt, 'time') }) }}
+            </p>
 
             <p v-if="sections.length === 0" class="mt-8 text-center text-stone-600" data-testid="menu-empty">
                 {{ search.trim() ? t('client.menu.noResult') : t('client.menu.empty') }}

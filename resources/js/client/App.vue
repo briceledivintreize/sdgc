@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ConnectionBadge from '@shared/components/ConnectionBadge.vue';
+import OfflineNotice from './components/OfflineNotice.vue';
 </script>
 
 <template>
@@ -7,6 +8,7 @@ import ConnectionBadge from '@shared/components/ConnectionBadge.vue';
         <header class="flex justify-end">
             <ConnectionBadge />
         </header>
+        <OfflineNotice />
         <main class="flex flex-1 flex-col">
             <RouterView />
         </main>

@@ -4,6 +4,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#1c1917">
+    {{-- PWA (docs/12-pwa-reseau.md R146) : manifeste et icône, sans ressource externe. --}}
+    <link rel="manifest" href="/manifest-pro.json">
+    <link rel="icon" type="image/png" href="/icons/pro-192.png">
+    <link rel="apple-touch-icon" href="/icons/pro-192.png">
     <meta name="robots" content="noindex, nofollow">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ config('app.name') }} — Espace professionnel</title>

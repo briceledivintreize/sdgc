@@ -83,6 +83,19 @@ export default {
             send: 'Envoyer',
             cancel: 'Annuler',
         },
+        home: {
+            title: 'Commander à table',
+            scan: 'Scannez le QR Code posé sur votre table pour voir le menu et commander.',
+            recent: 'Vos commandes récentes',
+        },
+        offline: {
+            notice: 'Vous êtes hors ligne : le menu affiché peut ne pas être à jour, et aucune commande ne peut être envoyée pour le moment. Votre panier est conservé.',
+            back: 'Connexion rétablie.',
+            menu: 'Menu enregistré à {time} : vous êtes hors ligne, il peut ne pas être à jour.',
+            pending:
+                'Un envoi précédent de cette commande n’a pas été confirmé. Appuyez sur « Réessayer l’envoi » : si elle était déjà arrivée, elle ne sera pas enregistrée deux fois.',
+            resend: 'Connexion rétablie : vous pouvez renvoyer votre commande.',
+        },
         itemStatus: {
             pending: 'En attente',
             in_preparation: 'En préparation',

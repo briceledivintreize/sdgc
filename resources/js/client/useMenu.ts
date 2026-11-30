@@ -11,13 +11,17 @@ export type MenuError = 'session' | 'network' | 'unexpected';
 const menu = ref<Menu | null>(null);
 const loading = ref(false);
 const error = ref<MenuError | null>(null);
+/** R149 : heure du menu servi hors ligne par le service worker ; null s'il vient du serveur. */
+const cachedAt = ref<Date | null>(null);
 
 export function useMenu() {
     async function load(): Promise<void> {
         loading.value = true;
         error.value = null;
         try {
-            menu.value = (await apiFetch<{ data: Menu }>('/public/menu')).data;
+            const result = await apiFetch<{ data: Menu; meta?: { offline_cached_at?: string | null } }>('/public/menu');
+            menu.value = result.data;
+            cachedAt.value = result.meta?.offline_cached_at ? new Date(result.meta.offline_cached_at) : null;
             document.title = menu.value.establishment.name;
         } catch (e) {
             if (e instanceof ApiError && e.code === 'customer_session_required') error.value = 'session';
@@ -28,5 +32,5 @@ export function useMenu() {
         }
     }
 
-    return { menu, loading, error, load };
+    return { menu, loading, error, cachedAt, load };
 }

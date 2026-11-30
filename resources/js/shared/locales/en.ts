@@ -83,6 +83,19 @@ const en: typeof fr = {
             send: 'Send',
             cancel: 'Cancel',
         },
+        home: {
+            title: 'Order at your table',
+            scan: 'Scan the QR Code on your table to see the menu and order.',
+            recent: 'Your recent orders',
+        },
+        offline: {
+            notice: 'You are offline: the menu shown may be out of date, and no order can be sent for now. Your cart is kept.',
+            back: 'Connection restored.',
+            menu: 'Menu saved at {time}: you are offline, it may be out of date.',
+            pending:
+                'A previous attempt to send this order was not confirmed. Tap “Retry”: if it had already arrived, it will not be recorded twice.',
+            resend: 'Connection restored: you can send your order again.',
+        },
         itemStatus: {
             pending: 'Waiting',
             in_preparation: 'Being prepared',

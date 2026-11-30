@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { ApiError, apiFetch, NetworkError } from '@shared/api';
 import { formatApiMoney, translated, type ApiMoney } from '@shared/money';
 import { uuidV4 } from '@shared/uuid';
 import { cartTotalAmount, emptyCart, indicativeMoney, setQuantity, toOrderPayload, usePersistentCart } from '../cart';
+import { rememberOrder } from '../recentOrders';
 import { useMenu } from '../useMenu';
 import type { CustomerOrder, LineViolation } from '../types';
 
@@ -108,6 +109,19 @@ function change(key: string, quantity: number): void {
     if (failure.value === 'items') failure.value = null;
 }
 
+/**
+ * R154 : une clé d'idempotence restée dans le panier signifie qu'un envoi n'a pas été
+ * confirmé (coupure, page rechargée). Rien n'est renvoyé automatiquement : on l'annonce,
+ * et le client renvoie lui-même, sans risque de doublon.
+ */
+const pending = ref(cart.value.idempotencyKey !== null && cart.value.lines.length > 0);
+const reconnected = ref(false);
+const onOnline = () => {
+    if (pending.value || failure.value === 'network') reconnected.value = true;
+};
+onMounted(() => window.addEventListener('online', onOnline));
+onBeforeUnmount(() => window.removeEventListener('online', onOnline));
+
 async function confirm(): Promise<void> {
     if (sending.value || lines.value.length === 0) return;
     sending.value = true;
@@ -125,10 +139,18 @@ async function confirm(): Promise<void> {
             timeoutMs: 20_000,
         });
         cart.value = emptyCart();
+        pending.value = false;
+        rememberOrder({
+            number: response.data.number,
+            trackingToken: response.data.tracking_token,
+            establishment: menu.value?.establishment.name ?? '',
+        });
         await router.replace({ name: 'tracking', params: { trackingToken: response.data.tracking_token } });
     } catch (e) {
         if (e instanceof NetworkError) {
             failure.value = 'network';
+            pending.value = true;
+            reconnected.value = false;
         } else if (e instanceof ApiError) {
             if (e.code === 'items_unavailable' || e.code === 'order_invalid') {
                 failure.value = 'items';
@@ -306,6 +328,23 @@ async function confirm(): Promise<void> {
                 </label>
             </div>
 
+            <p
+                v-if="pending && !failure"
+                class="mt-4 rounded-xl bg-amber-50 p-4 text-amber-900 ring-1 ring-amber-300"
+                role="status"
+                data-testid="pending-send"
+            >
+                {{ t('client.offline.pending') }}
+            </p>
+            <p
+                v-if="reconnected"
+                class="mt-4 rounded-xl bg-emerald-50 p-4 text-emerald-900 ring-1 ring-emerald-200"
+                role="status"
+                data-testid="reconnected"
+            >
+                {{ t('client.offline.resend') }}
+            </p>
+
             <div
                 v-if="failure"
                 class="mt-4 rounded-xl p-4 ring-1"
@@ -346,7 +385,7 @@ async function confirm(): Promise<void> {
                 {{
                     sending
                         ? t('client.cart.sending')
-                        : failure === 'network'
+                        : failure === 'network' || pending
                           ? t('client.cart.retry')
                           : t('client.cart.confirm')
                 }}

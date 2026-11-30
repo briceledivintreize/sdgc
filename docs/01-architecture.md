@@ -267,7 +267,7 @@ stateDiagram-v2
 
 | Niveau | Mise en œuvre | Phase |
 |---|---|---|
-| A — PWA + cache | `vite-plugin-pwa` (Workbox) : coquille applicative pré-cachée ; menu en *stale-while-revalidate* ; panier en `localStorage` ; bandeau de connexion | 8 (bases posées dès la 4) |
+| A — PWA + cache | Service worker `public/sw.js` (**[Précision Phase 8]** écrit à la main plutôt que `vite-plugin-pwa`, voir docs/12) : coquille pré-cachée d'après le manifeste de Vite. Menu en « réseau d'abord » avec repli sur la dernière version, rangée par table et datée. Panier en `localStorage` ; bandeau de connexion | 8 (bases posées dès la 4) |
 | C — Cloud | Fonctionnement nominal | 1 à 7 |
 | B — Edge LAN | Même image en `APP_NODE_ROLE=edge`, PostgreSQL local, DNS local, synchronisation par événements | 10, **après un prototype réseau** (§12.3) |
 

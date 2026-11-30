@@ -18,6 +18,9 @@ use Illuminate\Support\Facades\Route;
 Route::redirect('/', '/pro');
 
 // Accès par QR Code. Le jeton est opaque, résolu par l'API (docs/06-salle-tables-qr.md).
+// Accueil de l'application client installée (docs/12 R146) : scanner, commandes récentes.
+Route::view('/q', 'client')->name('client.home');
+
 Route::view('/q/{token}', 'client')
     ->where('token', '[A-Za-z0-9_-]{16,128}')
     ->name('client.qr');
