@@ -153,6 +153,7 @@ export interface EstablishmentSettings {
         late_alert_minutes: number;
     };
     service: { call_waiter_enabled: boolean; bill_request_enabled: boolean };
+    billing: { mode: 'per_order' | 'per_table' | 'shared' };
 }
 
 export interface AuditEntry {
@@ -561,4 +562,176 @@ export interface StaffOrder extends StaffOrderSummary {
         details: Record<string, unknown> | null;
         created_at: string;
     }[];
+}
+
+// --- Finance (Phase 7, docs/11-finance.md) ------------------------------------
+
+export type BillingMode = 'per_order' | 'per_table' | 'shared';
+export type PaymentMethod = 'cash' | 'card' | 'mobile_money' | 'other';
+
+export interface InvoiceOrderRow {
+    id: string;
+    number: string;
+    status: string;
+    total: Money;
+    counts: boolean;
+    submitted_at: string;
+}
+
+export interface InvoiceSummary {
+    id: string;
+    invoice_number: string;
+    mode: BillingMode;
+    status: 'open' | 'paid' | 'void';
+    table_session_id: string | null;
+    table_id: string | null;
+    table: { id: string; name: string; area: string } | null;
+    order_numbers: string[];
+    due: Money;
+    paid: Money;
+    balance: Money;
+    to_refund: boolean;
+    balance_left_reason: string | null;
+    issued_at: string;
+    closed_at: string | null;
+    version: number;
+}
+
+export interface InvoicePayment {
+    id: string;
+    amount: Money;
+    tip: Money;
+    method: PaymentMethod;
+    status: 'confirmed' | 'voided';
+    reference: string | null;
+    payer_label: string | null;
+    received_by: string | null;
+    paid_at: string;
+    void_reason: string | null;
+    voided_by: string | null;
+    voided_at: string | null;
+    refunded: Money;
+}
+
+export interface InvoiceDetail extends InvoiceSummary {
+    subtotal: Money;
+    tax_total: Money;
+    discount_total: Money;
+    refunded: Money;
+    currency: string;
+    orders: InvoiceOrderRow[];
+    payments: InvoicePayment[];
+    refunds: {
+        id: string;
+        payment_id: string;
+        amount: Money;
+        reason: string;
+        created_by: string | null;
+        created_at: string;
+    }[];
+}
+
+export interface BillingBoard {
+    data: {
+        to_bill: {
+            table_session_id: string;
+            table_id: string;
+            table: { id: string; name: string; area: string } | null;
+            orders: InvoiceOrderRow[];
+            total: Money;
+        }[];
+        open: InvoiceSummary[];
+        recent: InvoiceSummary[];
+    };
+    meta: { billing_mode: BillingMode; can_record: boolean; can_correct: boolean };
+}
+
+export interface CashMovementRow {
+    id: string;
+    type: 'payment_in' | 'payment_void' | 'refund_out' | 'deposit' | 'expense' | 'withdrawal';
+    direction: 'in' | 'out';
+    amount: Money;
+    reason: string | null;
+    reference_type: string | null;
+    reference_id: string | null;
+    created_by: string | null;
+    created_at: string;
+}
+
+export interface CashSessionReport {
+    id: string;
+    status: 'open' | 'closed';
+    opened_at: string;
+    closed_at: string | null;
+    opening_amount: Money;
+    expected_amount: Money | null;
+    closing_amount: Money | null;
+    discrepancy: Money | null;
+    closing_note: string | null;
+    opened_by: string | null;
+    closed_by: string | null;
+    current_expected: Money;
+    totals_by_type: Partial<Record<CashMovementRow['type'], Money>>;
+    payments_by_method: Partial<Record<PaymentMethod, { count: number; amount: Money }>>;
+    tips: Money;
+    refunds: Money;
+    voided: Money;
+    movements: CashMovementRow[];
+}
+
+export interface CountedMoney {
+    count: number;
+    amount: Money;
+}
+
+export interface PeriodReport {
+    period: { from: string; to: string; starts_at: string; ends_at: string };
+    orders: {
+        created: CountedMoney;
+        rejected: CountedMoney;
+        cancelled: CountedMoney;
+        delivered: CountedMoney;
+        closed: CountedMoney;
+        billable: number;
+    };
+    revenue: { gross: Money; taxes: Money; discounts: Money; net: Money; average_basket: Money };
+    collections: {
+        collected: Money;
+        tips: Money;
+        by_method: Partial<Record<PaymentMethod, CountedMoney>>;
+        refunds: CountedMoney;
+        voided: CountedMoney;
+    };
+    outstanding: Money;
+    products: { product_id: string | null; name: Translatable; quantity: number; amount: Money }[];
+    categories: { category_id: string | null; name: Translatable | null; quantity: number; amount: Money }[];
+    cash_discrepancies: {
+        id: string;
+        closed_at: string;
+        expected: Money;
+        counted: Money;
+        discrepancy: Money;
+        note: string | null;
+    }[];
+}
+
+export interface Dashboard {
+    business_date: string;
+    operations: {
+        incoming: number;
+        preparing: number;
+        ready: number;
+        delivered_today: number;
+        late: number;
+        occupied_tables: number;
+    };
+    sales: Money;
+    collected: Money;
+    outstanding: Money;
+    top_products: PeriodReport['products'];
+    top_categories: PeriodReport['categories'];
+    stations: { station: string; tickets: number; ready: number; average_seconds: number | null }[];
+    waiters: { name: string; deliveries: number }[];
+    cash_open: boolean;
+    stock_alerts: null;
 }

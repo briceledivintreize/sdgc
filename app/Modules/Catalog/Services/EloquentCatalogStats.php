@@ -28,4 +28,21 @@ final readonly class EloquentCatalogStats implements CatalogStats
             ->whereIn('category_id', Category::query()->where('establishment_id', $establishmentId)->where('status', 'active')->select('id'))
             ->exists());
     }
+
+    public function categoriesOf(array $productIds): array
+    {
+        $products = Product::query()->whereIn('id', $productIds)->get(['id', 'category_id']);
+        $categories = Category::query()->whereIn('id', $products->pluck('category_id')->unique()->values())->get()->keyBy('id');
+        $result = [];
+
+        foreach ($products as $product) {
+            $category = $categories->get($product->category_id);
+
+            if ($category instanceof Category) {
+                $result[$product->id] = ['id' => $category->id, 'name' => $category->name];
+            }
+        }
+
+        return $result;
+    }
 }

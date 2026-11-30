@@ -12,7 +12,9 @@ use App\Modules\QrAccess\Contracts\CustomerSessions;
 use App\Modules\Tenancy\Contracts\Memberships;
 use Illuminate\Broadcasting\BroadcastManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /*
@@ -309,4 +311,45 @@ function useReverbBroadcaster(): void
     ]);
     app(BroadcastManager::class)->forgetDrivers();
     require base_path('routes/channels.php');
+}
+
+/**
+ * Phase 7 : commande multi-postes acceptée (Poulet DG 6 500 + 2 Mojito 3 000 = 12 500 XAF),
+ * avec sa session de table.
+ *
+ * @return array<string, mixed>
+ */
+function billableTable(): array
+{
+    $ctx = multiStationOrder();
+    $ctx['tickets'] = acceptOrder($ctx);
+    $ctx['sessionId'] = (string) DB::table('orders')->where('id', $ctx['orderId'])->value('table_session_id');
+
+    return $ctx;
+}
+
+/** Prépare l'addition de la table (gérant) et la renvoie. */
+function prepareInvoice(array $ctx): array
+{
+    return test()->actingAs($ctx['owner'], 'sanctum')
+        ->postJson(establishmentApi($ctx['establishment'], '/invoices'), ['table_session_id' => $ctx['sessionId']])
+        ->assertSuccessful()->json('data');
+}
+
+/** Paiement par l'API réelle, avec une clé d'idempotence (nouvelle par défaut). */
+function pay(array $ctx, string $invoiceId, array $body, ?string $key = null, ?User $as = null): TestResponse
+{
+    return test()->actingAs($as ?? $ctx['owner'], 'sanctum')->postJson(
+        establishmentApi($ctx['establishment'], "/invoices/{$invoiceId}/payments"),
+        $body,
+        ['Idempotency-Key' => $key ?? (string) Str::uuid()],
+    );
+}
+
+/** Ouvre la caisse avec un fond initial. */
+function openCash(array $ctx, string $opening = '10000'): array
+{
+    return test()->actingAs($ctx['owner'], 'sanctum')
+        ->postJson(establishmentApi($ctx['establishment'], '/cash/sessions'), ['opening_amount' => $opening])
+        ->assertCreated()->json('data');
 }

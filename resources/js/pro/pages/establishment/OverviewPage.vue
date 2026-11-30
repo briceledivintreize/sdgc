@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { apiFetch } from '@shared/api';
+import DashboardPanel from '../../components/DashboardPanel.vue';
 import EstablishmentFields from '../../components/EstablishmentFields.vue';
 import { useEstablishment } from '../../composables/useEstablishment';
 import { useSubmit } from '../../composables/useSubmit';
@@ -63,6 +64,7 @@ async function save(): Promise<void> {
 </script>
 
 <template>
+    <DashboardPanel v-if="establishment && can('reports.view')" class="mb-6" />
     <div v-if="establishment" class="card">
         <p v-if="saved" class="alert-success mb-4" role="status">{{ t('pro.overview.saved') }}</p>
 

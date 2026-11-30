@@ -237,6 +237,7 @@ stateDiagram-v2
   - une seule session de caisse ouverte par caisse et par établissement ;
   - un paiement en espèces génère un `cash_movement` ;
   - à la clôture, le système calcule le montant attendu (fond + entrées − sorties) et enregistre l'écart (scénario 15).
+- **[Précision Phase 7]** Voir docs/11-finance.md : un paiement ne dépasse jamais le solde, et la monnaie rendue en espèces n'est pas enregistrée. Une addition réglée est figée ; une commande servie **et** payée passe `closed`. Les indicateurs sont définis en R144 (écart E10).
 - **Paiement en ligne / Mobile Money** : hors MVP. Le module `Billing` expose une interface `PaymentProvider`. Aucun fournisseur n'est simulé (§0.1 règle 8, §9.2).
 
 ## 9. Temps réel (§7.4, §8, §15.3)

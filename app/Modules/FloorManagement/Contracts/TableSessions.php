@@ -28,4 +28,14 @@ interface TableSessions
 
     /** Serveur responsable de la session de table (R27), s'il y en a un (contexte tenant). */
     public function responsibleUserId(string $tableSessionId): ?string;
+
+    /**
+     * Sessions ouvertes de l'établissement du contexte (écran de caisse, R129).
+     *
+     * @return list<array{id: string, table_id: string, opened_at: string}>
+     */
+    public function openSessions(): array;
+
+    /** Tables occupées (une session ouverte au moins), tableau de bord R145. */
+    public function occupiedTableCount(): int;
 }

@@ -119,6 +119,9 @@ final class PublicOrderController extends Controller
             ->where('customer_session_id', $session->id)
             ->with(['items', 'history'])
             ->orderByDesc('submitted_at')
+            // Départage stable de deux commandes du même instant.
+            ->orderByDesc('business_date')
+            ->orderByDesc('order_number')
             ->limit(50)
             ->get();
         $table = app(TableDirectory::class)->find($session->tableId);

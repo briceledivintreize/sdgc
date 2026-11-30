@@ -28,6 +28,7 @@ final class EstablishmentSettingsController extends Controller
         'pricing' => Permission::TaxesManage,
         'orders' => Permission::EstablishmentUpdate,
         'service' => Permission::EstablishmentUpdate,
+        'billing' => Permission::EstablishmentUpdate,
     ];
 
     public function show(Request $request, EstablishmentDirectory $establishments): JsonResponse
@@ -59,6 +60,8 @@ final class EstablishmentSettingsController extends Controller
             'service' => ['sometimes', 'array:call_waiter_enabled,bill_request_enabled'],
             'service.call_waiter_enabled' => ['sometimes', 'boolean:strict'],
             'service.bill_request_enabled' => ['sometimes', 'boolean:strict'],
+            'billing' => ['sometimes', 'array:mode'],
+            'billing.mode' => ['sometimes', Rule::in(EstablishmentSettings::BILLING_MODES)],
         ]);
 
         foreach (array_keys($data) as $group) {

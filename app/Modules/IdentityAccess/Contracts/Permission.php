@@ -52,6 +52,13 @@ enum Permission: string
     case DeliveryConfirm = 'delivery.confirm';
     case ServiceRequestsHandle = 'service_requests.handle';
 
+    // Phase 7 — finance (docs/11-finance.md §2)
+    case BillingView = 'billing.view';
+    case PaymentsRecord = 'payments.record';
+    case PaymentsCorrect = 'payments.correct';
+    case CashOperate = 'cash.operate';
+    case ReportsView = 'reports.view';
+
     public function scope(): PermissionScope
     {
         return match ($this) {

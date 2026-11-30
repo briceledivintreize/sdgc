@@ -46,7 +46,16 @@ final class TableSessionController extends Controller
             throw new NotFoundHttpException;
         }
 
-        return new JsonResponse(['data' => self::present($close($actorId, $session))]);
+        /** @var array{leave_balance_reason?: string|null} $data */
+        $data = $request->validate(['leave_balance_reason' => ['sometimes', 'nullable', 'string', 'min:3', 'max:255']]);
+        $reason = $data['leave_balance_reason'] ?? null;
+
+        // R143 : laisser un solde est une correction financière.
+        if ($reason !== null) {
+            $this->authorizer()->authorize($actorId, Permission::PaymentsCorrect, $this->tenant()->requireEstablishmentId());
+        }
+
+        return new JsonResponse(['data' => self::present($close($actorId, $session, $reason))]);
     }
 
     /** @return array<string, mixed> */

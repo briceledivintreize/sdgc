@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Modules\AuditSecurity\Providers\AuditSecurityServiceProvider;
+use App\Modules\Billing\Providers\BillingServiceProvider;
+use App\Modules\CashRegister\Providers\CashRegisterServiceProvider;
 use App\Modules\Catalog\Providers\CatalogServiceProvider;
 use App\Modules\Establishments\Providers\EstablishmentsServiceProvider;
 use App\Modules\FloorManagement\Providers\FloorManagementServiceProvider;
@@ -28,4 +30,6 @@ return [
     OrderingServiceProvider::class,
     KitchenBarServiceProvider::class,
     MessagingServiceProvider::class,
+    BillingServiceProvider::class,
+    CashRegisterServiceProvider::class,
 ];

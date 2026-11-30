@@ -185,7 +185,7 @@ it('refuse de servir une commande en attente ou pas encore acceptée', function 
         ->assertStatus(409)->assertJsonPath('code', 'order_on_hold');
 });
 
-it('ne libère pas la table à la livraison, et refuse la clôture tant qu’une commande est en cours (R116, R127)', function (): void {
+it('ne libère pas la table à la livraison, et refuse la clôture tant qu’une commande est en cours ou impayée (R116, R127, R143)', function (): void {
     $ctx = servedContext();
     $e = $ctx['establishment'];
     $sessionId = DB::table('orders')->where('id', $ctx['orderId'])->value('table_session_id');
@@ -198,6 +198,15 @@ it('ne libère pas la table à la livraison, et refuse la clôture tant qu’une
     $this->actingAs($ctx['waiter'], 'sanctum')->postJson(establishmentApi($e, "/orders/{$ctx['orderId']}/deliver"))->assertOk();
 
     expect(DB::table('service_tables')->where('id', $ctx['tableId'])->value('status'))->toBe('occupied');
+
+    // Phase 7 (R143) : servie n'est pas payée ; la table ne se clôture qu'une fois l'addition réglée.
+    $this->actingAs($ctx['owner'], 'sanctum')->postJson(establishmentApi($e, "/table-sessions/{$sessionId}/close"))
+        ->assertStatus(409)->assertJsonPath('code', 'session_has_unpaid_balance');
+    $invoice = $this->actingAs($ctx['owner'], 'sanctum')->postJson(establishmentApi($e, '/invoices'), ['table_session_id' => $sessionId])
+        ->assertCreated()->json('data');
+    $this->actingAs($ctx['owner'], 'sanctum')->postJson(establishmentApi($e, "/invoices/{$invoice['id']}/payments"), [
+        'amount' => $invoice['balance']['decimal'], 'method' => 'card', 'reference' => 'TPE-0001',
+    ], ['Idempotency-Key' => (string) Str::uuid()])->assertCreated()->assertJsonPath('data.status', 'paid');
 
     $this->actingAs($ctx['owner'], 'sanctum')->postJson(establishmentApi($e, "/table-sessions/{$sessionId}/close"))->assertOk();
     expect(DB::table('service_tables')->where('id', $ctx['tableId'])->value('status'))->toBe('available');

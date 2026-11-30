@@ -45,6 +45,7 @@ const detail = useSubmit();
 const settingsForm = useSubmit();
 const settings = ref<EstablishmentSettings['orders'] | null>(null);
 const service = ref<EstablishmentSettings['service'] | null>(null);
+const billing = ref<EstablishmentSettings['billing'] | null>(null);
 const settingsSaved = ref(false);
 let timer: ReturnType<typeof setInterval> | undefined;
 
@@ -79,6 +80,7 @@ async function loadSettings(): Promise<void> {
     const result = await apiFetch<{ data: EstablishmentSettings }>(`${base.value}/settings`).catch(() => null);
     settings.value = result ? { ...result.data.orders } : null;
     service.value = result ? { ...result.data.service } : null;
+    billing.value = result ? { ...result.data.billing } : null;
 }
 
 async function saveSettings(): Promise<void> {
@@ -87,12 +89,17 @@ async function saveSettings(): Promise<void> {
     const result = await settingsForm.run(() =>
         apiFetch<{ data: EstablishmentSettings }>(`${base.value}/settings`, {
             method: 'PATCH',
-            body: { orders: settings.value, ...(service.value ? { service: service.value } : {}) },
+            body: {
+                orders: settings.value,
+                ...(service.value ? { service: service.value } : {}),
+                ...(billing.value ? { billing: billing.value } : {}),
+            },
         }),
     );
     if (result) {
         settings.value = { ...result.data.orders };
         service.value = { ...result.data.service };
+        billing.value = { ...result.data.billing };
         settingsSaved.value = true;
     }
 }
@@ -253,6 +260,14 @@ onBeforeUnmount(() => clearInterval(timer));
                     <span v-if="settingsForm.errorFor('orders.business_day_cutoff')" class="text-sm text-red-700">{{
                         settingsForm.errorFor('orders.business_day_cutoff')
                     }}</span>
+                </label>
+                <label v-if="billing" class="block max-w-md">
+                    <span class="label">{{ t('pro.orders.billingMode') }}</span>
+                    <select v-model="billing.mode" class="input" data-testid="billing-mode">
+                        <option v-for="m in ['per_order', 'per_table', 'shared'] as const" :key="m" :value="m">
+                            {{ t(`pro.orders.billingModes.${m}`) }}
+                        </option>
+                    </select>
                 </label>
                 <fieldset v-if="service" class="space-y-2">
                     <legend class="label">{{ t('pro.orders.serviceTitle') }}</legend>

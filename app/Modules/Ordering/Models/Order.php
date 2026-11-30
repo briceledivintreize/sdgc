@@ -49,6 +49,7 @@ use Illuminate\Support\Facades\Crypt;
  * @property Carbon|null $ready_at
  * @property Carbon|null $delivered_at
  * @property Carbon|null $cancelled_at
+ * @property Carbon|null $completed_at
  * @property Carbon|null $late_warned_at
  * @property Carbon|null $late_alerted_at
  * @property Carbon $updated_at

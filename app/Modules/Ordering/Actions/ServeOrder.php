@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Ordering\Actions;
 
+use App\Modules\Billing\Contracts\OrderSettlement;
 use App\Modules\IdentityAccess\Contracts\Authorizer;
 use App\Modules\IdentityAccess\Contracts\Permission;
 use App\Modules\IdentityAccess\Contracts\RoleAssignments;
@@ -38,6 +39,7 @@ final readonly class ServeOrder
         private RoleAssignments $roles,
         private Notifier $notifier,
         private TenantContext $tenant,
+        private OrderSettlement $settlement,
     ) {}
 
     /** R111 : affecter (ou s'affecter) une commande. L'appelant a vérifié la permission. */
@@ -178,6 +180,12 @@ final readonly class ServeOrder
                 $assignment->status = 'delivered';
                 $assignment->delivered_at = $now;
                 $assignment->save();
+            }
+
+            // R132 : servie ET payée (addition réglée avant la fin du service) : clôturée.
+            if ($order->status === OrderStatus::Delivered && $this->settlement->isSettled($order->id)) {
+                $this->workflow->transition($order, OrderStatus::Closed, $actor);
+                $order->completed_at = $now;
             }
 
             $ids = array_map(fn (OrderItem $i): string => $i->id, $changing);

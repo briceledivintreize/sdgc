@@ -121,6 +121,18 @@ final readonly class EloquentTableDirectory implements TableDirectory, TableSess
         return $session->id;
     }
 
+    public function openSessions(): array
+    {
+        return array_values(TableSession::query()->where('status', 'open')->orderBy('opened_at')->get()
+            ->map(fn (TableSession $s): array => ['id' => $s->id, 'table_id' => $s->table_id, 'opened_at' => $s->opened_at->toIso8601String()])
+            ->all());
+    }
+
+    public function occupiedTableCount(): int
+    {
+        return TableSession::query()->where('status', 'open')->distinct()->count('table_id');
+    }
+
     public function responsibleUserId(string $tableSessionId): ?string
     {
         $id = TableSession::query()->whereKey($tableSessionId)->value('responsible_user_id');

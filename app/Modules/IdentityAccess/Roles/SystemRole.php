@@ -72,19 +72,20 @@ enum SystemRole: string
                 Permission::OrdersAccept, Permission::OrdersHold, Permission::OrdersPrioritize, Permission::OrdersCancel,
                 Permission::KdsAllStations,
                 Permission::DeliveryAssign, Permission::DeliveryConfirm, Permission::ServiceRequestsHandle,
+                Permission::BillingView, Permission::PaymentsRecord,
             ],
             self::Waiter => [
                 Permission::EstablishmentView, Permission::FloorView, Permission::TablesOperate,
                 Permission::CatalogView, Permission::ProductsToggleAvailability, Permission::OrdersView,
-                Permission::DeliveryConfirm, Permission::ServiceRequestsHandle,
+                Permission::DeliveryConfirm, Permission::ServiceRequestsHandle, Permission::BillingView,
             ],
             self::Cashier => [
                 Permission::EstablishmentView, Permission::FloorView, Permission::TablesOperate, Permission::CatalogView, Permission::OrdersView,
-                Permission::ServiceRequestsHandle,
+                Permission::ServiceRequestsHandle, Permission::BillingView, Permission::PaymentsRecord, Permission::CashOperate,
             ],
             self::Auditor => [
                 Permission::EstablishmentView, Permission::TeamView, Permission::AuditView, Permission::FloorView, Permission::CatalogView,
-                Permission::OrdersView,
+                Permission::OrdersView, Permission::BillingView, Permission::ReportsView,
             ],
             self::Kitchen, self::Bar => [
                 Permission::EstablishmentView, Permission::CatalogView, Permission::ProductsToggleAvailability, Permission::OrdersView,

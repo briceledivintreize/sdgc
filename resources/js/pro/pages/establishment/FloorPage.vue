@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { API_BASE, apiFetch } from '@shared/api';
+import { API_BASE, ApiError, apiFetch } from '@shared/api';
+import { formatApiMoney, type ApiMoney } from '@shared/money';
 import FormField from '../../components/FormField.vue';
 import TableCard from '../../components/TableCard.vue';
 import { useEstablishment } from '../../composables/useEstablishment';
 import { useSubmit } from '../../composables/useSubmit';
 import type { Area, EstablishmentSettings, QrCode, ServiceTable, TableStatus, TableType } from '../../types';
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const { establishment, can } = useEstablishment();
 const loader = useSubmit();
 const acting = useSubmit();
@@ -80,8 +81,23 @@ const openTable = (id: string, guestCount: number | null) =>
     act(() =>
         apiFetch(`${base.value}/tables/${id}/sessions`, { method: 'POST', body: { guest_count: guestCount || null } }),
     );
-const closeSession = (sessionId: string) =>
-    act(() => apiFetch(`${base.value}/table-sessions/${sessionId}/close`, { method: 'POST' }));
+async function closeSession(sessionId: string): Promise<void> {
+    const path = `${base.value}/table-sessions/${sessionId}/close`;
+    await act(async () => {
+        try {
+            await apiFetch(path, { method: 'POST' });
+        } catch (e) {
+            // R143 : solde restant ; avec payments.correct, on peut le laisser avec un motif.
+            if (!(e instanceof ApiError && e.code === 'session_has_unpaid_balance' && can('payments.correct'))) throw e;
+            const unpaid = e.problem.context?.unpaid as ApiMoney | undefined;
+            const reason = window.prompt(
+                t('pro.floor.leaveBalancePrompt', { amount: unpaid ? formatApiMoney(unpaid, locale.value) : '' }),
+            );
+            if (!reason || reason.trim().length < 3) throw e;
+            await apiFetch(path, { method: 'POST', body: { leave_balance_reason: reason.trim() } });
+        }
+    });
+}
 const setStatus = (id: string, status: TableStatus) =>
     act(() => apiFetch(`${base.value}/tables/${id}/status`, { method: 'PUT', body: { status } }));
 const generateQr = (id: string, kind: 'production' | 'test') =>

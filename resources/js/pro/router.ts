@@ -82,6 +82,16 @@ export const router = createRouter({
                     component: () => import('./pages/establishment/ServicePage.vue'),
                 },
                 {
+                    path: 'caisse',
+                    name: 'establishment.cashier',
+                    component: () => import('./pages/establishment/CashierPage.vue'),
+                },
+                {
+                    path: 'rapports',
+                    name: 'establishment.reports',
+                    component: () => import('./pages/establishment/ReportsPage.vue'),
+                },
+                {
                     path: 'postes',
                     name: 'establishment.stations',
                     component: () => import('./pages/establishment/StationsPage.vue'),

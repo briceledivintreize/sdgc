@@ -3,7 +3,10 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\SystemStatusController;
+use App\Modules\Analytics\Http\Controllers\ReportController;
 use App\Modules\AuditSecurity\Http\Controllers\AuditLogController;
+use App\Modules\Billing\Http\Controllers\InvoiceController;
+use App\Modules\CashRegister\Http\Controllers\CashController;
 use App\Modules\Catalog\Http\Controllers\CategoryController;
 use App\Modules\Catalog\Http\Controllers\ProductController;
 use App\Modules\Catalog\Http\Controllers\PublicMenuController;
@@ -212,6 +215,26 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
                 Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
                 Route::post('notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
+
+                // --- Finance (Phase 7) : additions, paiements, caisse, rapports ---
+                Route::get('invoices', [InvoiceController::class, 'index'])->name('invoices.index');
+                Route::post('invoices', [InvoiceController::class, 'prepare'])->name('invoices.prepare');
+                Route::get('invoices/{invoice}', [InvoiceController::class, 'show'])->name('invoices.show');
+                Route::post('invoices/{invoice}/settle', [InvoiceController::class, 'settle'])->name('invoices.settle');
+                Route::post('invoices/{invoice}/void', [InvoiceController::class, 'void'])->name('invoices.void');
+                Route::post('invoices/{invoice}/payments', [InvoiceController::class, 'pay'])->name('invoices.payments.store');
+                Route::post('payments/{payment}/void', [InvoiceController::class, 'voidPayment'])->name('payments.void');
+                Route::post('payments/{payment}/refunds', [InvoiceController::class, 'refund'])->name('payments.refunds.store');
+
+                Route::get('cash/current', [CashController::class, 'current'])->name('cash.current');
+                Route::get('cash/sessions', [CashController::class, 'index'])->name('cash.sessions.index');
+                Route::post('cash/sessions', [CashController::class, 'open'])->name('cash.sessions.open');
+                Route::get('cash/sessions/{cashSession}', [CashController::class, 'show'])->name('cash.sessions.show');
+                Route::post('cash/sessions/{cashSession}/close', [CashController::class, 'close'])->name('cash.sessions.close');
+                Route::post('cash/movements', [CashController::class, 'movement'])->name('cash.movements.store');
+
+                Route::get('reports/summary', [ReportController::class, 'period'])->name('reports.summary');
+                Route::get('dashboard', [ReportController::class, 'dashboard'])->name('dashboard');
             });
     });
 });

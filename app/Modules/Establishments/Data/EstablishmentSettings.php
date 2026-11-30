@@ -16,6 +16,9 @@ final readonly class EstablishmentSettings
 {
     public const STATUS_AFTER_CLOSE = ['available', 'cleaning'];
 
+    /** R128 : modes d'addition (§4.3). */
+    public const BILLING_MODES = ['per_order', 'per_table', 'shared'];
+
     public const CUTOFF_PATTERN = '/^([01]\d|2[0-3]):[0-5]\d$/';
 
     /** Bornes du seuil d'avertissement, en minutes. */
@@ -44,6 +47,8 @@ final readonly class EstablishmentSettings
         /** R121 : demandes des clients activées (décision D5). */
         public bool $callWaiterEnabled = true,
         public bool $billRequestEnabled = true,
+        /** R128 : addition par commande, regroupée par table (défaut) ou partagée. */
+        public string $billingMode = 'per_table',
     ) {}
 
     /** @param array<mixed> $raw */
@@ -53,6 +58,8 @@ final readonly class EstablishmentSettings
         $pricing = is_array($raw['pricing'] ?? null) ? $raw['pricing'] : [];
         $orders = is_array($raw['orders'] ?? null) ? $raw['orders'] : [];
         $service = is_array($raw['service'] ?? null) ? $raw['service'] : [];
+        $billing = is_array($raw['billing'] ?? null) ? $raw['billing'] : [];
+        $mode = $billing['mode'] ?? null;
         $defaults = new self;
 
         $bool = fn (array $group, string $key, bool $default): bool => is_bool($group[$key] ?? null) ? $group[$key] : $default;
@@ -82,6 +89,7 @@ final readonly class EstablishmentSettings
             lateAlertMinutes: $lateValid ? $alert : $defaults->lateAlertMinutes,
             callWaiterEnabled: $bool($service, 'call_waiter_enabled', $defaults->callWaiterEnabled),
             billRequestEnabled: $bool($service, 'bill_request_enabled', $defaults->billRequestEnabled),
+            billingMode: in_array($mode, self::BILLING_MODES, true) ? $mode : $defaults->billingMode,
         );
     }
 
@@ -90,7 +98,8 @@ final readonly class EstablishmentSettings
      *     tables: array{allow_shared_sessions: bool, status_after_close: string},
      *     pricing: array{prices_include_tax: bool},
      *     orders: array{require_customer_name: bool, require_customer_phone: bool, allow_notes: bool, business_day_cutoff: string, late_warning_minutes: int, late_alert_minutes: int},
-     *     service: array{call_waiter_enabled: bool, bill_request_enabled: bool}
+     *     service: array{call_waiter_enabled: bool, bill_request_enabled: bool},
+     *     billing: array{mode: string}
      * }
      */
     public function toArray(): array
@@ -114,6 +123,9 @@ final readonly class EstablishmentSettings
             'service' => [
                 'call_waiter_enabled' => $this->callWaiterEnabled,
                 'bill_request_enabled' => $this->billRequestEnabled,
+            ],
+            'billing' => [
+                'mode' => $this->billingMode,
             ],
         ];
     }

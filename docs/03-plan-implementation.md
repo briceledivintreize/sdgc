@@ -126,15 +126,15 @@
 
 ## Phase 7 — Finance
 
-**Contenu**
-- Additions dans les trois modes.
-- Paiements manuels (espèces, carte au terminal, Mobile Money hors ligne, autre) avec idempotence.
-- Paiements partiels, pourboire, annulation et remboursement avec motif.
-- Caisse : ouverture, mouvements, clôture, écart.
-- Définition écrite des indicateurs (E10) ; rapports de base distinguant commandes créées, livrées, clôturées et encaissées (§9.5).
-- Tableau de bord gérant avec des **données réelles** (§11.1).
+**Contenu** — *réalisé le 30/11/2026, règles R128 à R145 dans [11-finance.md](11-finance.md)*
+- [x] Additions dans les trois modes (par commande, regroupée par table, partagée).
+- [x] Paiements manuels (espèces, carte au terminal, Mobile Money hors ligne, autre) avec idempotence.
+- [x] Paiements partiels, pourboire, annulation et remboursement avec motif.
+- [x] Caisse : ouverture, mouvements, clôture, écart.
+- [x] Définition écrite des indicateurs (E10, R144) ; rapports distinguant commandes créées, livrées, clôturées et encaissées (§9.5).
+- [x] Tableau de bord gérant avec des **données réelles** (§11.1, R145).
 
-**Livrable** : le gérant suit les montants dus et encaissés.
+**Livrable** : le gérant suit les montants dus et encaissés. **Atteint**, vérifié par `tests/e2e/phase7-finance.spec.ts`.
 **Tests** : scénarios 14 (double paiement), 15 (clôture de caisse) ; trop-perçu refusé ; paiement jamais supprimé ; exactitude des rapports.
 
 ## Phase 8 — PWA et robustesse réseau

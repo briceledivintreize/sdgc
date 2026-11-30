@@ -109,6 +109,23 @@ function establishmentRoutes(): array
         ['GET', '/notifications'],
         ['POST', '/notifications/read-all'],
         ['POST', "/notifications/{$uuid}/read"],
+        // Phase 7 — finance
+        ['GET', '/invoices'],
+        ['POST', '/invoices'],
+        ['GET', "/invoices/{$uuid}"],
+        ['POST', "/invoices/{$uuid}/settle"],
+        ['POST', "/invoices/{$uuid}/void"],
+        ['POST', "/invoices/{$uuid}/payments"],
+        ['POST', "/payments/{$uuid}/void"],
+        ['POST', "/payments/{$uuid}/refunds"],
+        ['GET', '/cash/current'],
+        ['GET', '/cash/sessions'],
+        ['POST', '/cash/sessions'],
+        ['GET', "/cash/sessions/{$uuid}"],
+        ['POST', "/cash/sessions/{$uuid}/close"],
+        ['POST', '/cash/movements'],
+        ['GET', '/reports/summary'],
+        ['GET', '/dashboard'],
     ];
 }
 
