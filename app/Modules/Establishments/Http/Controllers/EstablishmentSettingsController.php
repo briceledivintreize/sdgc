@@ -10,6 +10,7 @@ use App\Modules\Establishments\Contracts\EstablishmentDirectory;
 use App\Modules\Establishments\Data\EstablishmentSettings;
 use App\Modules\Establishments\Models\Establishment;
 use App\Modules\IdentityAccess\Contracts\Permission;
+use App\Support\Errors\BusinessRuleViolation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -47,11 +48,13 @@ final class EstablishmentSettingsController extends Controller
             'tables.status_after_close' => ['sometimes', Rule::in(EstablishmentSettings::STATUS_AFTER_CLOSE)],
             'pricing' => ['sometimes', 'array:prices_include_tax'],
             'pricing.prices_include_tax' => ['sometimes', 'boolean:strict'],
-            'orders' => ['sometimes', 'array:require_customer_name,require_customer_phone,allow_notes,business_day_cutoff'],
+            'orders' => ['sometimes', 'array:require_customer_name,require_customer_phone,allow_notes,business_day_cutoff,late_warning_minutes,late_alert_minutes'],
             'orders.require_customer_name' => ['sometimes', 'boolean:strict'],
             'orders.require_customer_phone' => ['sometimes', 'boolean:strict'],
             'orders.allow_notes' => ['sometimes', 'boolean:strict'],
             'orders.business_day_cutoff' => ['sometimes', 'string', 'regex:'.EstablishmentSettings::CUTOFF_PATTERN],
+            'orders.late_warning_minutes' => ['sometimes', 'integer', 'between:'.implode(',', EstablishmentSettings::LATE_WARNING_RANGE)],
+            'orders.late_alert_minutes' => ['sometimes', 'integer', 'between:'.implode(',', EstablishmentSettings::LATE_ALERT_RANGE)],
         ]);
 
         foreach (array_keys($data) as $group) {
@@ -65,6 +68,7 @@ final class EstablishmentSettingsController extends Controller
         $updated = DB::transaction(function () use ($establishmentId, $data, $establishments, $audit, $userId): EstablishmentSettings {
             $establishment = Establishment::query()->lockForUpdate()->findOrFail($establishmentId);
             $before = $establishments->settings($establishmentId);
+            self::assertLateThresholds($before, $data);
             $after = $before->merge($data);
 
             $establishment->forceFill(['settings' => [...$establishment->settings, ...$after->toArray()]])->save();
@@ -78,6 +82,27 @@ final class EstablishmentSettingsController extends Controller
         });
 
         return new JsonResponse(['data' => $updated->toArray()]);
+    }
+
+    /**
+     * R104 : le seuil de retard doit dépasser celui d'avertissement. Sans ce contrôle,
+     * une combinaison invalide retomberait silencieusement sur les valeurs par défaut.
+     *
+     * @param  array<mixed>  $data
+     */
+    private static function assertLateThresholds(EstablishmentSettings $current, array $data): void
+    {
+        $orders = is_array($data['orders'] ?? null) ? $data['orders'] : [];
+        $warning = $orders['late_warning_minutes'] ?? $current->lateWarningMinutes;
+        $alert = $orders['late_alert_minutes'] ?? $current->lateAlertMinutes;
+
+        if ((int) $warning >= (int) $alert) {
+            throw new BusinessRuleViolation(
+                'late_thresholds_invalid',
+                'Le seuil de retard doit être supérieur au seuil d’avertissement.',
+                422,
+            );
+        }
     }
 
     private static function userId(Request $request): string

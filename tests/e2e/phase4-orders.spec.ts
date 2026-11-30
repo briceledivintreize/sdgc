@@ -133,9 +133,9 @@ test('un client passe une commande complète depuis son téléphone', async ({ p
     expect(scripts.filter((url) => PRO_CHUNK.test(url))).toEqual([]);
 
     // Le personnel voit UNE commande, avec le prix calculé par le serveur.
-    await page.getByRole('link', { name: 'Commandes' }).click();
-    await expect(page.getByTestId('order-row')).toHaveCount(1);
-    const row = page.getByTestId('order-row').first();
+    await page.getByRole('link', { name: 'Commandes', exact: true }).click();
+    await expect(page.getByTestId('board-card')).toHaveCount(1);
+    const row = page.getByTestId('board-card').first();
     await expect(row).toContainText('001');
     await expect(row).toContainText('08');
     await expect(row).toContainText('Reçue');

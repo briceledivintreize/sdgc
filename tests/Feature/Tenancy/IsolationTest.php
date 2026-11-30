@@ -81,6 +81,20 @@ function establishmentRoutes(): array
         // Phase 4 — commandes
         ['GET', '/orders'],
         ['GET', "/orders/{$uuid}"],
+        // Phase 5 — tableau des commandes, décisions, postes de préparation
+        ['GET', '/orders/board'],
+        ['POST', "/orders/{$uuid}/accept"],
+        ['POST', "/orders/{$uuid}/reject"],
+        ['POST', "/orders/{$uuid}/hold"],
+        ['POST', "/orders/{$uuid}/resume"],
+        ['POST', "/orders/{$uuid}/cancel"],
+        ['PUT', "/orders/{$uuid}/priority"],
+        ['GET', '/kds/stations'],
+        ['PUT', "/kds/stations/{$uuid}/members"],
+        ['GET', "/kds/stations/{$uuid}/tickets"],
+        ['POST', "/kds/tickets/{$uuid}/start"],
+        ['POST', "/kds/tickets/{$uuid}/ready"],
+        ['POST', "/kds/tickets/{$uuid}/items/{$uuid}/ready"],
     ];
 }
 

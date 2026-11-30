@@ -44,6 +44,12 @@ use Illuminate\Support\Facades\Crypt;
  * @property int $version
  * @property bool $is_test
  * @property Carbon $submitted_at
+ * @property Carbon|null $accepted_at
+ * @property Carbon|null $ready_at
+ * @property Carbon|null $cancelled_at
+ * @property Carbon|null $late_warned_at
+ * @property Carbon|null $late_alerted_at
+ * @property Carbon $updated_at
  */
 final class Order extends Model
 {
@@ -67,6 +73,8 @@ final class Order extends Model
             'delivered_at' => 'datetime',
             'completed_at' => 'datetime',
             'cancelled_at' => 'datetime',
+            'late_warned_at' => 'datetime',
+            'late_alerted_at' => 'datetime',
             'order_number' => 'integer',
             'priority' => 'integer',
             'subtotal' => 'integer',
@@ -89,6 +97,26 @@ final class Order extends Model
     public function history(): HasMany
     {
         return $this->hasMany(OrderStatusHistory::class)->orderBy('created_at');
+    }
+
+    /** @return HasMany<PreparationTicket, $this> */
+    public function tickets(): HasMany
+    {
+        return $this->hasMany(PreparationTicket::class)->orderBy('station_name_snapshot');
+    }
+
+    public const PRIORITY_NORMAL = 0;
+
+    public const PRIORITY_URGENT = 1;
+
+    /** Niveau de retard signalé par la tâche planifiée (R105), ou null. */
+    public function lateLevel(): ?string
+    {
+        return match (true) {
+            $this->late_alerted_at !== null => 'alert',
+            $this->late_warned_at !== null => 'warning',
+            default => null,
+        };
     }
 
     /** Numéro affiché sur 3 chiffres (R76). */

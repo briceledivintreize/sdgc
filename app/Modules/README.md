@@ -10,8 +10,8 @@ Un module est créé **au moment où sa phase commence**, et pas avant : on ne c
 | Subscriptions | Avec la première fonction soumise à abonnement (D6 révisée) |
 | FloorManagement, QrAccess | 2 (**créés**) |
 | Catalog, PricingTaxes | 3 (**créés**) |
-| Ordering | 4 |
-| KitchenBar | 5 |
+| Ordering | 4 (**créé**) |
+| KitchenBar | 5 (**créé**) |
 | Delivery, Messaging (notifications) | 6 |
 | Billing, CashRegister, Analytics | 7 |
 | Messaging (chat), Inventory | 9 |

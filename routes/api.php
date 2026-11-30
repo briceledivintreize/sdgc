@@ -19,8 +19,11 @@ use App\Modules\IdentityAccess\Http\Controllers\InvitationController;
 use App\Modules\IdentityAccess\Http\Controllers\PublicInvitationController;
 use App\Modules\IdentityAccess\Http\Controllers\RoleController;
 use App\Modules\IdentityAccess\Http\Controllers\TeamController;
+use App\Modules\KitchenBar\Http\Controllers\StationAccessController;
+use App\Modules\Ordering\Http\Controllers\OrderActionController;
 use App\Modules\Ordering\Http\Controllers\OrderController;
 use App\Modules\Ordering\Http\Controllers\PublicOrderController;
+use App\Modules\Ordering\Http\Controllers\StationTicketController;
 use App\Modules\PricingTaxes\Http\Controllers\TaxRuleController;
 use App\Modules\QrAccess\Http\Controllers\PublicQrController;
 use App\Modules\QrAccess\Http\Controllers\QrCodeController;
@@ -75,6 +78,9 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         // Suivi par jeton secret : utilisable même après expiration de la session client.
         Route::get('orders/{trackingToken}', [PublicOrderController::class, 'show'])
             ->where('trackingToken', '[A-Za-z0-9_-]{43}')->name('orders.show');
+        // Autorisation du canal temps réel de suivi (R99), par le même jeton.
+        Route::post('orders/{trackingToken}/realtime-auth', [PublicOrderController::class, 'realtimeAuth'])
+            ->where('trackingToken', '[A-Za-z0-9_-]{43}')->name('orders.realtime-auth');
     });
 
     // --- Personnel connecté -------------------------------------------------------
@@ -161,9 +167,24 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::post('products/{product}/image', [ProductController::class, 'uploadImage'])->name('products.image.store');
                 Route::delete('products/{product}/image', [ProductController::class, 'deleteImage'])->name('products.image.destroy');
 
-                // --- Commandes (Phase 4 : lecture) ---
+                // --- Commandes (Phase 4 : lecture ; Phase 5 : tableau et décisions) ---
                 Route::get('orders', [OrderController::class, 'index'])->name('orders.index');
+                Route::get('orders/board', [OrderController::class, 'board'])->name('orders.board');
                 Route::get('orders/{order}', [OrderController::class, 'show'])->name('orders.show');
+                Route::post('orders/{order}/accept', [OrderActionController::class, 'accept'])->name('orders.accept');
+                Route::post('orders/{order}/reject', [OrderActionController::class, 'reject'])->name('orders.reject');
+                Route::post('orders/{order}/hold', [OrderActionController::class, 'hold'])->name('orders.hold');
+                Route::post('orders/{order}/resume', [OrderActionController::class, 'resume'])->name('orders.resume');
+                Route::post('orders/{order}/cancel', [OrderActionController::class, 'cancel'])->name('orders.cancel');
+                Route::put('orders/{order}/priority', [OrderActionController::class, 'priority'])->name('orders.priority');
+
+                // --- Postes de préparation, KDS (Phase 5) ---
+                Route::get('kds/stations', [StationAccessController::class, 'index'])->name('kds.stations.index');
+                Route::put('kds/stations/{station}/members', [StationAccessController::class, 'updateMembers'])->name('kds.stations.members');
+                Route::get('kds/stations/{station}/tickets', [StationTicketController::class, 'index'])->name('kds.stations.tickets');
+                Route::post('kds/tickets/{ticket}/start', [StationTicketController::class, 'start'])->name('kds.tickets.start');
+                Route::post('kds/tickets/{ticket}/ready', [StationTicketController::class, 'ready'])->name('kds.tickets.ready');
+                Route::post('kds/tickets/{ticket}/items/{item}/ready', [StationTicketController::class, 'readyItem'])->name('kds.tickets.items.ready');
             });
     });
 });

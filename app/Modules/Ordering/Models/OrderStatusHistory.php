@@ -15,6 +15,8 @@ use LogicException;
  * @property string $id
  * @property string $establishment_id
  * @property string $order_id
+ * @property string $kind
+ * @property array<string, mixed>|null $details
  * @property string|null $from_status
  * @property string $to_status
  * @property string $actor_type
@@ -31,6 +33,11 @@ final class OrderStatusHistory extends Model
     protected $table = 'order_status_history';
 
     protected $guarded = ['id'];
+
+    protected function casts(): array
+    {
+        return ['details' => 'array'];
+    }
 
     protected static function booted(): void
     {

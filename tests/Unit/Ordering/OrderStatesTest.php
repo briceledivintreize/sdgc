@@ -6,21 +6,22 @@ use App\Modules\Ordering\Services\BusinessDay;
 use App\Modules\Ordering\States\OrderItemStatus as Item;
 use App\Modules\Ordering\States\OrderStatus as S;
 use App\Modules\Ordering\States\OrderStatusDeriver;
+use App\Modules\Ordering\States\TicketStatus as T;
 
 /*
 | États d'une commande — cahier §7.1, §7.2 ; règles R76, R80.
 */
 
-it('autorise exactement les transitions de R80', function (): void {
+it('autorise exactement les transitions de R80, complétées en Phase 5 (R88, R89, R95)', function (): void {
     $expected = [
         'submitted' => ['accepted', 'rejected'],
-        'accepted' => ['in_preparation', 'on_hold', 'cancelled'],
+        'accepted' => ['in_preparation', 'partially_ready', 'ready', 'on_hold', 'cancelled'],
         'in_preparation' => ['partially_ready', 'ready', 'on_hold', 'cancelled'],
-        'partially_ready' => ['ready', 'partially_delivered'],
-        'ready' => ['out_for_delivery'],
+        'partially_ready' => ['ready', 'partially_delivered', 'cancelled'],
+        'ready' => ['out_for_delivery', 'cancelled'],
         'out_for_delivery' => ['partially_delivered', 'delivered'],
         'partially_delivered' => ['delivered'],
-        'on_hold' => ['in_preparation'],
+        'on_hold' => ['accepted', 'in_preparation', 'cancelled'],
         'delivered' => ['closed'],
         'rejected' => [],
         'cancelled' => [],
@@ -73,4 +74,14 @@ it('rattache une commande de nuit à la journée de la veille avant la bascule (
     ['2026-03-11 23:59', '05:00', '2026-03-11'],
     ['2026-03-01 00:30', '05:00', '2026-02-28'],
     ['2026-03-11 00:00', '00:00', '2026-03-11'],
+]);
+
+it('déduit le statut d’un ticket de ses lignes (R93)', function (array $items, T $expected): void {
+    expect(T::fromItems($items))->toBe($expected);
+})->with([
+    'tout en attente' => [[Item::Pending, Item::Pending], T::Pending],
+    'une commencée' => [[Item::Pending, Item::InPreparation], T::InPreparation],
+    'une prête sur deux' => [[Item::Ready, Item::Pending], T::InPreparation],
+    'toutes prêtes' => [[Item::Ready, Item::Ready, Item::Cancelled], T::Ready],
+    'plus aucune ligne active' => [[Item::Cancelled, Item::Cancelled], T::Cancelled],
 ]);

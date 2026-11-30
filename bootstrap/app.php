@@ -16,6 +16,11 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
+    // Autorisation des canaux temps réel du personnel (R99) : session Sanctum + CSRF.
+    ->withBroadcasting(
+        __DIR__.'/../routes/channels.php',
+        ['prefix' => 'api/v1', 'middleware' => ['api', 'auth:sanctum']],
+    )
     ->withMiddleware(function (Middleware $middleware): void {
         // Limiteur « api » défini dans AppServiceProvider (cahier §15.1 : rate limiting).
         $middleware->throttleApi();

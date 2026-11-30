@@ -29,6 +29,16 @@ return [
     // Durée de validité d'une invitation (règle R12).
     'invitation_ttl_days' => (int) env('INVITATION_TTL_DAYS', 7),
 
+    // Adresse du serveur temps réel vue par le NAVIGATEUR (R99). Elle peut différer de
+    // l'adresse de publication (REVERB_HOST), par exemple derrière le proxy HTTPS.
+    // Transmise à l'exécution (balise meta) : la même image sert partout (docs/01 §13).
+    'realtime' => [
+        'key' => env('REVERB_APP_KEY'),
+        'host' => env('REVERB_PUBLIC_HOST', env('REVERB_HOST')),
+        'port' => (int) env('REVERB_PUBLIC_PORT', env('REVERB_PORT', 443)),
+        'scheme' => env('REVERB_PUBLIC_SCHEME', env('REVERB_SCHEME', 'https')),
+    ],
+
     'idempotency_key_ttl_hours' => (int) env('IDEMPOTENCY_KEY_TTL_HOURS', 48),
 
     'rate_limits' => [

@@ -37,6 +37,13 @@ services:
     <<: *app
     command: ["php", "artisan", "schedule:work"]
 
+  # Temps réel (docs/09-operations-temps-reel.md) : serveur WebSocket Reverb.
+  # Les navigateurs s'y connectent via Caddy (/app/*) ; l'application publie
+  # directement sur le réseau interne (REVERB_HOST=reverb, REVERB_PORT=8080).
+  reverb:
+    <<: *app
+    command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
+
   web:
     build:
       context: .
@@ -49,6 +56,7 @@ services:
       - "443:443"
     depends_on:
       - app
+      - reverb
     restart: unless-stopped
     volumes:
       - caddy_data:/data

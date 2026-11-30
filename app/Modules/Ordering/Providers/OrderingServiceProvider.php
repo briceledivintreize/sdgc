@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Ordering\Providers;
 
+use App\Modules\Ordering\Console\FlagLateOrdersCommand;
 use App\Modules\QrAccess\Contracts\CustomerSessions;
 use App\Modules\QrAccess\Data\CustomerSessionData;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -15,6 +16,10 @@ final class OrderingServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
+        if ($this->app->runningInConsole()) {
+            $this->commands([FlagLateOrdersCommand::class]);
+        }
+
         // Anti-abus (§13.6) : envois de commande limités par session client et par IP.
         RateLimiter::for('public-orders', function (Request $request): array {
             $perMinute = (int) config('platform.rate_limits.public_orders_per_minute', 10);

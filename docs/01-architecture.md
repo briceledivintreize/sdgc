@@ -190,6 +190,8 @@ stateDiagram-v2
   - Les états `ACCEPTED`, `REJECTED`, `ON_HOLD`, `CANCELLED` et `CLOSED` sont, eux, des actions explicites.
 - `OUT_FOR_DELIVERY` : le serveur a confirmé la prise en charge (§7.5).
 - `DELIVERED` : **uniquement** sur confirmation du serveur (§7.2), jamais parce que la cuisine a marqué la commande prête.
+- **[Précision Phase 5]** Transitions complétées (docs/09 R88, R89, R95) : `accepted → partially_ready | ready` (une ligne peut être prête sans avoir été commencée), annulation possible depuis `partially_ready` et `ready`, reprise d'une mise en attente vers `accepted` si rien n'a commencé.
+- **[Précision Phase 5]** Les tickets de préparation appartiennent au module `Ordering` (§14.4), pour qu'une action modifie commande, lignes et tickets dans une seule transaction. Le module `KitchenBar` porte l'attribution du personnel aux postes et la règle d'accès.
 - `CLOSED` **[Précision, à valider]** : commande livrée **et** solde nul, ou bien clôture de la session de table. La fermeture financière reste un processus distinct (§7.2, §9.1).
 - **Le statut de paiement est indépendant** : il est porté par l'addition (`unpaid` / `partially_paid` / `paid`) et exposé sur la commande en lecture.
 - **Modification après soumission** (§7.2) : jamais en place. Elle se fait par une action historisée (annulation de ligne avec motif, ou ajout via une nouvelle commande).
@@ -238,7 +240,7 @@ stateDiagram-v2
 
 ## 9. Temps réel (§7.4, §8, §15.3)
 
-- **Laravel Reverb**, avec `laravel-echo` côté client.
+- **Laravel Reverb**. Côté navigateur, `pusher-js` (protocole de Reverb), chargé à la demande. **[Précision Phase 5]** `laravel-echo` n'apporte rien ici : les événements portent leur nom du §15.3 et l'autorisation passe par l'API. Voir docs/09.
 - **Canaux privés autorisés** (§15.3) :
 
 | Canal | Qui peut écouter |
@@ -246,7 +248,7 @@ stateDiagram-v2
 | `private-establishment.{id}.orders` | Personnel ayant `orders.view` sur cet établissement |
 | `private-establishment.{id}.station.{stationId}` | Personnel attribué à ce poste |
 | `private-establishment.{id}.floor` | Salle : commandes prêtes, demandes de service |
-| `private-customer-session.{id}` | Le client propriétaire, authentifié par son cookie de session client via un garde dédié |
+| `private-tracking.{commandeId}` | **[Précision Phase 5]** Le détenteur du jeton de suivi de la commande : la page de suivi est le canal principal du client (§8.2), et un lien de suivi ouvert sur un autre appareil fonctionne aussi |
 
 - **Contenu minimal** : l'événement transporte l'identifiant, le nouveau statut et un **numéro de version** de la commande. Le client recharge le détail par l'API s'il lui manque une version.
 - **Reconnexion** : resynchronisation complète par l'API. Un indicateur « En ligne / Reconnexion… / Hors ligne — dernières données à HH:MM » est toujours visible (§7.4).

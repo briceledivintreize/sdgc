@@ -67,10 +67,14 @@ Légende :
 | `REVERB_APP_ID` | généré | O |
 | `REVERB_APP_KEY` | généré (public, transmis au navigateur) | O |
 | `REVERB_APP_SECRET` 🔒 | généré | O |
-| `REVERB_HOST` / `REVERB_PORT` / `REVERB_SCHEME` | `localhost` / `8080` / `http` ; production : `ws.exemple.com` / `443` / `https` | O |
-| `VITE_REVERB_APP_KEY`, `VITE_REVERB_HOST`, `VITE_REVERB_PORT`, `VITE_REVERB_SCHEME` | reprennent les valeurs ci-dessus | O |
+| `REVERB_HOST` / `REVERB_PORT` / `REVERB_SCHEME` | adresse de **publication**, utilisée par l'application. Local : `127.0.0.1` / `8080` / `http` ; Docker : `reverb` / `8080` / `http` | O |
+| `REVERB_PUBLIC_HOST` / `REVERB_PUBLIC_PORT` / `REVERB_PUBLIC_SCHEME` | adresse vue par le **navigateur**, si elle diffère. Production : le domaine public / `443` / `https` (Caddy relaie `/app/*` vers Reverb) | F |
+| `REVERB_SERVER_HOST` / `REVERB_SERVER_PORT` | écoute du serveur Reverb (`0.0.0.0` / `8080`) | F |
+| `REVERB_ALLOWED_ORIGINS` | origines autorisées, séparées par des virgules ; par défaut l'hôte de `APP_URL` | F |
 
-Seules les variables préfixées `VITE_` sont incluses dans le JavaScript du navigateur. **Aucun secret ne doit porter ce préfixe.**
+**[Précision Phase 5]** Aucune variable `VITE_` n'est utilisée pour le temps réel. La clé publique et l'adresse sont transmises **à l'exécution**, par une balise `<meta name="sgdc-realtime">` que le serveur pose dans la page. La même image sert ainsi en staging, en production et sur l'Edge (docs/01 §13). Le secret n'est jamais transmis.
+
+Sans Reverb (`BROADCAST_CONNECTION=log`), les écrans s'actualisent toutes les 15 secondes et l'indiquent. Pour le temps réel en local : renseigner les variables ci-dessus, puis lancer `php artisan reverb:start`.
 
 ### E-mail (invitations, réinitialisation de mot de passe)
 

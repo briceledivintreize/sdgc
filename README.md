@@ -14,9 +14,10 @@ SaaS multi-établissements. Le client scanne le QR Code de sa table, commande de
 | 2 — Espaces, tables et QR Codes | **Terminée** : zones, tables, sessions de table, QR Codes (production et test, rotation, révocation, SVG/PNG, planche PDF), accès client par QR |
 | 3 — Catalogue | **Terminée** : catégories, produits, options et suppléments, disponibilités (horaires, zones, épuisé), postes de préparation, taxes (TTC/HT), photos optimisées |
 | 4 — Commandes | **Terminée** : menu public, panier, devis et confirmation calculés par le serveur, idempotence (double envoi → une seule commande), numérotation par journée, suivi de commande, liste du personnel |
-| 5 — Opérations temps réel | À venir |
+| 5 — Opérations temps réel | **Terminée** : tableau des commandes en direct (accepter, refuser, attente, annulation avec motif, priorité tracée), écrans cuisine et bar (KDS) avec traitement par ligne, attribution des postes, retards signalés, suivi client en direct |
+| 6 — Salle et livraison | À venir |
 
-Le client scanne le QR Code, consulte le menu, compose son panier et commande depuis son téléphone, puis suit sa commande. Le personnel ouvre ou suspend la prise de commandes et voit les commandes du jour. Les actions sur les commandes (accepter, préparer, servir) et le temps réel arrivent en Phase 5. D'ici là, les commandes restent « reçues » et les écrans s'actualisent toutes les 15 secondes, ce qui est indiqué à l'écran (cahier §0.1 r.8). Les limites connues sont listées dans les documents `docs/05` à `docs/08`.
+Le client scanne le QR Code, commande depuis son téléphone et suit sa commande en direct, ligne par ligne. Le personnel reçoit les commandes sans recharger la page : il les accepte ou les refuse, les met en attente, les annule avec un motif ou les marque urgentes. Chaque poste (cuisine, bar…) ne voit que ses lignes et les marque prêtes. Les retards sont signalés selon les seuils de l'établissement. Un indicateur de connexion est toujours visible ; sans temps réel, les écrans s'actualisent toutes les 15 secondes et le disent (cahier §0.1 r.8). La livraison par le serveur arrive en Phase 6. Les limites connues sont listées dans les documents `docs/05` à `docs/09`.
 
 ## Stack
 
@@ -63,10 +64,20 @@ php artisan serve
 npm run dev
 ```
 
+Temps réel (facultatif en local) : sans serveur WebSocket (`BROADCAST_CONNECTION=log`), les écrans s'actualisent toutes les 15 secondes et l'indiquent. Pour le temps réel, renseigner les variables `REVERB_*` de `.env` (voir [docs/04](docs/04-variables-et-services.md)), mettre `BROADCAST_CONNECTION=reverb`, puis lancer le serveur Reverb et la tâche des retards :
+
+```powershell
+php artisan reverb:start
+```
+
+```powershell
+php artisan schedule:work
+```
+
 | URL | Application |
 |---|---|
 | http://localhost:8000/pro | Espace professionnel (personnel et gestion) |
-| http://localhost:8000/q/{jeton} | Accès client par QR Code (résolution du jeton : Phase 2) |
+| http://localhost:8000/q/{jeton} | Accès client par QR Code |
 | http://localhost:8000/api/v1/system/status | État de l'API |
 | http://localhost:8000/up | Sonde de santé |
 
@@ -85,7 +96,7 @@ Avant les tests de bout en bout, installer Chromium une fois : `npx playwright i
 
 ## Production (Docker)
 
-Voir [`compose.yaml`](compose.yaml) et [`Dockerfile`](Dockerfile). Une image applicative unique sert à `app`, `queue` et `scheduler`, avec Caddy en reverse proxy HTTPS. Les migrations se lancent toujours par une commande explicite :
+Voir [`compose.yaml`](compose.yaml) et [`Dockerfile`](Dockerfile). Une image applicative unique sert à `app`, `queue`, `scheduler` et `reverb` (temps réel), avec Caddy en reverse proxy HTTPS. Caddy relaie vers Reverb la seule connexion WebSocket des navigateurs (`/app/*`). Les migrations se lancent toujours par une commande explicite :
 
 ```powershell
 docker compose run --rm app php artisan migrate --force

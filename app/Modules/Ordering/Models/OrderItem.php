@@ -7,6 +7,7 @@ namespace App\Modules\Ordering\Models;
 use App\Modules\Ordering\States\OrderItemStatus;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 /**
  * Ligne de commande avec copie figée (R74). Toujours lue via sa commande, elle-même
@@ -25,8 +26,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $tax_rate_basis_points
  * @property int $line_tax
  * @property string|null $preparation_station_id
+ * @property string|null $preparation_ticket_id
+ * @property string|null $cancelled_reason
  * @property OrderItemStatus $status
  * @property int $sort_order
+ * @property Carbon|null $started_at
+ * @property Carbon|null $ready_at
  */
 final class OrderItem extends Model
 {
@@ -47,6 +52,8 @@ final class OrderItem extends Model
             'line_tax' => 'integer',
             'sort_order' => 'integer',
             'delivered_at' => 'datetime',
+            'started_at' => 'datetime',
+            'ready_at' => 'datetime',
         ];
     }
 }

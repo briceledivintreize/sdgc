@@ -14,10 +14,13 @@ use App\Modules\QrAccess\Contracts\CustomerSessions;
 use App\Modules\QrAccess\Data\CustomerSessionData;
 use App\Support\Errors\BusinessRuleViolation;
 use App\Support\Money\Money;
+use App\Support\Realtime\Channels;
 use App\Support\Security\SecretToken;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
@@ -98,18 +101,8 @@ final class PublicOrderController extends Controller
     /** GET /public/orders/{trackingToken} — le jeton secret suffit (R83). */
     public function show(string $trackingToken): JsonResponse
     {
-        if (! SecretToken::isWellFormed($trackingToken)) {
-            throw new NotFoundHttpException;
-        }
-
-        $tenant = $this->tenant();
-        // Recherche hors contexte : le jeton secret (hash unique) désigne la commande.
-        $order = $tenant->withoutScope(fn (): ?Order => Order::query()
-            ->where('public_tracking_token_hash', SecretToken::hash($trackingToken))
-            ->first()) ?? throw new NotFoundHttpException;
-
-        $tenant->set($order->organization_id, $order->establishment_id);
-        $order->load('items');
+        $order = $this->byTrackingToken($trackingToken);
+        $order->load(['items', 'history']);
 
         return new JsonResponse(
             ['data' => OrderPresenter::forCustomer($order, app(TableDirectory::class)->find($order->table_id))],
@@ -124,7 +117,7 @@ final class PublicOrderController extends Controller
         $session = self::session($request);
         $orders = Order::query()
             ->where('customer_session_id', $session->id)
-            ->with('items')
+            ->with(['items', 'history'])
             ->orderByDesc('submitted_at')
             ->limit(50)
             ->get();
@@ -135,6 +128,52 @@ final class PublicOrderController extends Controller
             200,
             ['Cache-Control' => 'no-store'],
         );
+    }
+
+    /**
+     * Autorisation du canal temps réel de suivi (R99) : le détenteur du jeton de suivi,
+     * et lui seul, peut écouter « tracking.{commande} ». Signature au format Pusher,
+     * calculée localement par le pilote Reverb.
+     */
+    public function realtimeAuth(Request $request, string $trackingToken): JsonResponse
+    {
+        $order = $this->byTrackingToken($trackingToken);
+
+        /** @var array{socket_id: string, channel_name: string} $data */
+        $data = $request->validate([
+            'socket_id' => ['required', 'string', 'max:50', 'regex:/^\d+\.\d+$/'],
+            'channel_name' => ['required', 'string', 'max:200'],
+        ]);
+
+        if ($data['channel_name'] !== 'private-'.Channels::tracking($order->id)) {
+            throw new AccessDeniedHttpException;
+        }
+
+        $signature = Broadcast::connection()->validAuthenticationResponse($request, true);
+
+        if (! is_array($signature)) {
+            throw new BusinessRuleViolation('realtime_unavailable', 'Le suivi en direct n’est pas disponible : la page s’actualise périodiquement.', 503);
+        }
+
+        return new JsonResponse($signature, 200, ['Cache-Control' => 'no-store']);
+    }
+
+    private function byTrackingToken(string $trackingToken): Order
+    {
+        if (! SecretToken::isWellFormed($trackingToken)) {
+            throw new NotFoundHttpException;
+        }
+
+        $tenant = $this->tenant();
+
+        // Recherche hors contexte : le jeton secret (hash unique) désigne la commande.
+        $order = $tenant->withoutScope(fn (): ?Order => Order::query()
+            ->where('public_tracking_token_hash', SecretToken::hash($trackingToken))
+            ->first()) ?? throw new NotFoundHttpException;
+
+        $tenant->set($order->organization_id, $order->establishment_id);
+
+        return $order;
     }
 
     /** @return array<string, list<string>> */

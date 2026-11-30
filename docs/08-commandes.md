@@ -89,6 +89,8 @@ Les actions sur les commandes (accepter, refuser, préparer…) arrivent en Phas
   ```
 
   Le statut global se **déduit des lignes** après acceptation (docs/01-architecture.md §7.2).
+
+  **Complété en Phase 5** ([09-operations-temps-reel.md](09-operations-temps-reel.md), R88, R89, R95) : `accepted → partially_ready | ready`, `partially_ready | ready → cancelled`, `on_hold → accepted | cancelled`.
 - **R81** — Chaque changement de statut est enregistré dans `order_status_history` (qui, quand, motif), en commençant par la création (∅ → `submitted`).
 - **R82** — Chaque commande soumise écrit un événement `OrderSubmitted` dans le journal `sync_events`, **dans la même transaction**. C'est l'historique fiable des indicateurs (§26), puis la file de synchronisation Edge (Phase 10).
 
@@ -156,10 +158,9 @@ Autres codes d'erreur : `idempotency_key_required` (400), `customer_name_require
 
 ## 8. Limites connues (à traiter dans les phases indiquées)
 
-- **Pas encore de temps réel** : le suivi du client et la liste du personnel s'actualisent toutes les 15 secondes (Phase 5 : Reverb).
-- **Aucune action sur les commandes** : accepter, refuser, préparer ou annuler arrivent en Phase 5. Les commandes restent donc « reçues ». Les transitions sont déjà définies et testées (R80).
+- ~~Pas encore de temps réel~~ et ~~aucune action sur les commandes~~ : **traités en Phase 5** (docs/09).
 - **Pas de remise ni de frais de service** (valeurs à 0) : §19, avec la partie finance.
 - **Pas de mode dégradé hors ligne** : sans réseau, la commande n'est pas envoyée et l'écran le dit. La file locale et la PWA arrivent en Phase 8.
 - **Filtres du menu** (allergènes, tags) : seule la recherche texte est proposée. Les allergènes sont enregistrés mais pas encore affichés au client.
-- **Notification « commande prête »** (§4.2, point 12) : à partir de la Phase 5.
-- La liste du personnel est limitée à 500 commandes par journée. Une pagination viendra avec le tableau des commandes (Phase 5).
+- **Notification « commande prête »** (§4.2, point 12) : la page de suivi l'affiche en temps réel depuis la Phase 5. Les notifications push restent à venir (§8.2).
+- L'historique du personnel est limité à 500 commandes par journée, sans pagination.

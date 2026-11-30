@@ -18,6 +18,12 @@ final readonly class EstablishmentSettings
 
     public const CUTOFF_PATTERN = '/^([01]\d|2[0-3]):[0-5]\d$/';
 
+    /** Bornes du seuil d'avertissement, en minutes. */
+    public const LATE_WARNING_RANGE = [1, 240];
+
+    /** Bornes du seuil de retard, en minutes. */
+    public const LATE_ALERT_RANGE = [2, 480];
+
     public function __construct(
         /** R28 : plusieurs sessions ouvertes sur une même table. */
         public bool $allowSharedTableSessions = false,
@@ -32,6 +38,9 @@ final readonly class EstablishmentSettings
         public bool $allowNotes = true,
         /** R76 / décision D4 : heure de bascule de la journée d'exploitation. */
         public string $businessDayCutoff = '05:00',
+        /** R104 : seuils de retard, en minutes depuis la réception (§7.6, scénario 18). */
+        public int $lateWarningMinutes = 10,
+        public int $lateAlertMinutes = 20,
     ) {}
 
     /** @param array<mixed> $raw */
@@ -45,6 +54,13 @@ final readonly class EstablishmentSettings
         $bool = fn (array $group, string $key, bool $default): bool => is_bool($group[$key] ?? null) ? $group[$key] : $default;
         $statusAfterClose = $tables['status_after_close'] ?? null;
         $cutoff = $orders['business_day_cutoff'] ?? null;
+        $warning = $orders['late_warning_minutes'] ?? null;
+        $alert = $orders['late_alert_minutes'] ?? null;
+        // Seuils valides seulement ensemble : avertissement < retard (R104).
+        $lateValid = is_int($warning) && is_int($alert)
+            && $warning >= self::LATE_WARNING_RANGE[0] && $warning <= self::LATE_WARNING_RANGE[1]
+            && $alert >= self::LATE_ALERT_RANGE[0] && $alert <= self::LATE_ALERT_RANGE[1]
+            && $warning < $alert;
 
         return new self(
             allowSharedTableSessions: $bool($tables, 'allow_shared_sessions', $defaults->allowSharedTableSessions),
@@ -58,6 +74,8 @@ final readonly class EstablishmentSettings
             businessDayCutoff: is_string($cutoff) && preg_match(self::CUTOFF_PATTERN, $cutoff) === 1
                 ? $cutoff
                 : $defaults->businessDayCutoff,
+            lateWarningMinutes: $lateValid ? $warning : $defaults->lateWarningMinutes,
+            lateAlertMinutes: $lateValid ? $alert : $defaults->lateAlertMinutes,
         );
     }
 
@@ -65,7 +83,7 @@ final readonly class EstablishmentSettings
      * @return array{
      *     tables: array{allow_shared_sessions: bool, status_after_close: string},
      *     pricing: array{prices_include_tax: bool},
-     *     orders: array{require_customer_name: bool, require_customer_phone: bool, allow_notes: bool, business_day_cutoff: string}
+     *     orders: array{require_customer_name: bool, require_customer_phone: bool, allow_notes: bool, business_day_cutoff: string, late_warning_minutes: int, late_alert_minutes: int}
      * }
      */
     public function toArray(): array
@@ -83,6 +101,8 @@ final readonly class EstablishmentSettings
                 'require_customer_phone' => $this->requireCustomerPhone,
                 'allow_notes' => $this->allowNotes,
                 'business_day_cutoff' => $this->businessDayCutoff,
+                'late_warning_minutes' => $this->lateWarningMinutes,
+                'late_alert_minutes' => $this->lateAlertMinutes,
             ],
         ];
     }

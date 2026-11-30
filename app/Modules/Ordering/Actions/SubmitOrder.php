@@ -10,6 +10,7 @@ use App\Modules\Establishments\Data\EstablishmentData;
 use App\Modules\Establishments\Data\EstablishmentSettings;
 use App\Modules\FloorManagement\Contracts\TableDirectory;
 use App\Modules\FloorManagement\Contracts\TableSessions;
+use App\Modules\Ordering\Events\OrderBroadcast;
 use App\Modules\Ordering\Models\Order;
 use App\Modules\Ordering\Models\OrderItem;
 use App\Modules\Ordering\Models\OrderStatusHistory;
@@ -23,6 +24,8 @@ use App\Modules\QrAccess\Data\CustomerSessionData;
 use App\Support\Contact\PhoneNumber;
 use App\Support\Errors\BusinessRuleViolation;
 use App\Support\Events\EventJournal;
+use App\Support\Realtime\Channels;
+use App\Support\Realtime\Realtime;
 use App\Support\Security\SecretToken;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -223,6 +226,7 @@ final readonly class SubmitOrder
         OrderStatusHistory::query()->create([
             'establishment_id' => $order->establishment_id,
             'order_id' => $order->id,
+            'kind' => 'status_changed',
             'from_status' => null,
             'to_status' => OrderStatus::Submitted->value,
             'actor_type' => 'customer',
@@ -243,6 +247,13 @@ final readonly class SubmitOrder
             ],
             "order:{$order->id}:submitted",
         );
+
+        // R101 : le tableau des commandes est prévenu après validation de la transaction.
+        Realtime::afterCommit(new OrderBroadcast('OrderSubmitted', [Channels::orders($order->establishment_id)], [
+            'order_id' => $order->id,
+            'status' => $order->status->value,
+            'version' => $order->version,
+        ]));
 
         return $order;
     }

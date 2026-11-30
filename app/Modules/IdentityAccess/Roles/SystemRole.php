@@ -69,6 +69,8 @@ enum SystemRole: string
                 Permission::FloorView, Permission::FloorManage, Permission::TablesOperate, Permission::QrManage,
                 Permission::CatalogView, Permission::ProductsToggleAvailability,
                 Permission::OrdersView, Permission::OrdersToggleAcceptance,
+                Permission::OrdersAccept, Permission::OrdersHold, Permission::OrdersPrioritize, Permission::OrdersCancel,
+                Permission::KdsAllStations,
             ],
             self::Waiter => [
                 Permission::EstablishmentView, Permission::FloorView, Permission::TablesOperate,
@@ -83,6 +85,7 @@ enum SystemRole: string
             ],
             self::Kitchen, self::Bar => [
                 Permission::EstablishmentView, Permission::CatalogView, Permission::ProductsToggleAvailability, Permission::OrdersView,
+                Permission::KdsOperate,
             ],
             self::StockManager => [
                 Permission::EstablishmentView, Permission::CatalogView, Permission::CatalogManage, Permission::ProductsToggleAvailability,

@@ -1,6 +1,13 @@
 import type fr from './fr';
 
 const en: typeof fr = {
+    live: {
+        live: 'Live',
+        reconnecting: 'Reconnecting…',
+        offline: 'Offline',
+        polling: 'Refreshing every {seconds} s',
+        lastSync: 'data from {time}',
+    },
     connection: {
         online: 'Online',
         degraded: 'Server unreachable',
@@ -39,6 +46,8 @@ const en: typeof fr = {
             title: 'Order tracking',
             number: 'Order no. {number}',
             refreshing: 'This page refreshes automatically every {seconds} seconds.',
+            live: 'This page updates automatically.',
+            reason: 'Reason given by the venue: {reason}',
             lastUpdate: 'Updated at {time}',
             refreshFailed: 'Cannot refresh right now: the status shown dates from {time}.',
             notFound: 'This order cannot be found. Check the link or ask the staff.',
@@ -63,6 +72,13 @@ const en: typeof fr = {
             partially_delivered: 'Partly served',
             delivered: 'Served',
             closed: 'Completed',
+        },
+        itemStatus: {
+            pending: 'Waiting',
+            in_preparation: 'Being prepared',
+            ready: 'Ready',
+            delivered: 'Served',
+            cancelled: 'Cancelled',
         },
         menu: {
             title: 'Menu',

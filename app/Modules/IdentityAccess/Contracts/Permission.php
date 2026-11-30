@@ -39,6 +39,14 @@ enum Permission: string
     case OrdersView = 'orders.view';
     case OrdersToggleAcceptance = 'orders.toggle_acceptance';
 
+    // Phase 5 — opérations temps réel (docs/09-operations-temps-reel.md §2)
+    case OrdersAccept = 'orders.accept';
+    case OrdersHold = 'orders.hold';
+    case OrdersPrioritize = 'orders.prioritize';
+    case OrdersCancel = 'orders.cancel';
+    case KdsOperate = 'kds.operate';
+    case KdsAllStations = 'kds.all_stations';
+
     public function scope(): PermissionScope
     {
         return match ($this) {

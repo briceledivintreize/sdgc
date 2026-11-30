@@ -102,13 +102,13 @@
 
 ## Phase 5 — Opérations temps réel
 
-**Contenu**
-- Reverb et canaux privés autorisés.
-- Tableau des commandes (acceptation, refus avec motif, mise en attente, priorité manuelle tracée).
-- KDS cuisine et bar : colonnes, chronomètre, traitement par ligne et par ticket, plein écran, filtres, sons, indicateur de connexion.
-- Tâche planifiée des retards.
+**Contenu** — *réalisé le 30/11/2026, règles R86 à R108 dans [09-operations-temps-reel.md](09-operations-temps-reel.md)*
+- [x] Reverb et canaux privés autorisés (commandes, poste, suivi client par jeton).
+- [x] Tableau des commandes : acceptation, refus avec motif, mise en attente, annulation avec motif, priorité manuelle tracée.
+- [x] KDS cuisine et bar : colonnes, chronomètre, traitement par ligne et par ticket, plein écran, filtres, sons, indicateur de connexion ; attribution du personnel aux postes.
+- [x] Tâche planifiée des retards (`orders:flag-late`, chaque minute).
 
-**Livrable** : le personnel reçoit et traite les commandes sans recharger la page.
+**Livrable** : le personnel reçoit et traite les commandes sans recharger la page. **Atteint**, vérifié par `tests/e2e/phase5-operations.spec.ts` avec un vrai serveur Reverb.
 **Tests** : scénarios 3 (routage), 4 (partiellement prête), 13 (annulation avec motif et auteur), 18 (retard signalé) ; un employé non autorisé ne peut pas s'abonner au canal ; resynchronisation après coupure.
 
 ## Phase 6 — Salle et livraison

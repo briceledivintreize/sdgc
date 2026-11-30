@@ -28,13 +28,16 @@ enum OrderStatus: string
     {
         return match ($this) {
             self::Submitted => [self::Accepted, self::Rejected],
-            self::Accepted => [self::InPreparation, self::OnHold, self::Cancelled],
+            // R95 : une ligne peut être marquée prête sans avoir été commencée.
+            self::Accepted => [self::InPreparation, self::PartiallyReady, self::Ready, self::OnHold, self::Cancelled],
             self::InPreparation => [self::PartiallyReady, self::Ready, self::OnHold, self::Cancelled],
-            self::PartiallyReady => [self::Ready, self::PartiallyDelivered],
-            self::Ready => [self::OutForDelivery],
+            self::PartiallyReady => [self::Ready, self::PartiallyDelivered, self::Cancelled],
+            // R89 : annulation possible jusqu'au début de la livraison.
+            self::Ready => [self::OutForDelivery, self::Cancelled],
             self::OutForDelivery => [self::PartiallyDelivered, self::Delivered],
             self::PartiallyDelivered => [self::Delivered],
-            self::OnHold => [self::InPreparation],
+            // R88 : la reprise rend le statut déduit des lignes, ou « acceptée ».
+            self::OnHold => [self::Accepted, self::InPreparation, self::Cancelled],
             self::Delivered => [self::Closed],
             self::Rejected, self::Cancelled, self::Closed => [],
         };
@@ -48,6 +51,18 @@ enum OrderStatus: string
     public function isFinal(): bool
     {
         return $this->allowedTransitions() === [];
+    }
+
+    /** Statuts terminés pour le tableau des commandes : plus aucune action de préparation. */
+    public function isFinished(): bool
+    {
+        return in_array($this, [self::Delivered, self::Closed, self::Rejected, self::Cancelled], true);
+    }
+
+    /** @return list<self> statuts soumis aux seuils de retard : commande pas encore prête (R104) */
+    public static function lateCandidates(): array
+    {
+        return [self::Submitted, self::Accepted, self::OnHold, self::InPreparation, self::PartiallyReady];
     }
 
     /** §7.2 : toute annulation après acceptation exige un motif, l'auteur et l'heure. */

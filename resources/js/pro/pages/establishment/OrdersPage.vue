@@ -2,14 +2,16 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ApiError, apiFetch } from '@shared/api';
-import { formatMoney, translated } from '@shared/money';
+import { formatMoney } from '@shared/money';
+import OrderDetailPanel from '../../components/OrderDetailPanel.vue';
 import { useEstablishment } from '../../composables/useEstablishment';
 import { useSubmit } from '../../composables/useSubmit';
 import type { EstablishmentSettings, Money, StaffOrder, StaffOrderSummary } from '../../types';
 
 /**
- * Commandes de la journée (Phase 4 : lecture seule ; R80 à R85).
- * Actualisation périodique en attendant le temps réel (Phase 5), annoncée comme telle.
+ * Historique des commandes par journée (R80 à R85) et règles de commande (§19,
+ * R104). Le traitement en temps réel se fait sur le tableau des commandes
+ * (OrderBoardPage) ; cet historique s'actualise périodiquement, ce qui est annoncé.
  */
 const REFRESH_SECONDS = 15;
 const STATUSES = [
@@ -108,7 +110,12 @@ onBeforeUnmount(() => clearInterval(timer));
     <div class="space-y-6">
         <section class="card space-y-4">
             <div class="flex flex-wrap items-end justify-between gap-3">
-                <h2 class="text-lg font-semibold">{{ t('pro.orders.title') }}</h2>
+                <div>
+                    <RouterLink :to="{ name: 'establishment.orders' }" class="text-sm text-teal-800 underline">{{
+                        t('pro.orders.board')
+                    }}</RouterLink>
+                    <h2 class="text-lg font-semibold">{{ t('pro.orders.historyTitle') }}</h2>
+                </div>
                 <div class="flex flex-wrap items-end gap-3">
                     <label class="block">
                         <span class="label">{{ t('pro.orders.businessDate') }}</span>
@@ -141,7 +148,6 @@ onBeforeUnmount(() => clearInterval(timer));
                 {{ t('pro.orders.refreshFailed', { time: d(updatedAt, 'time') }) }}
             </p>
             <p v-if="loadError" class="alert-error" role="alert">{{ loadError }}</p>
-            <p class="hint">{{ t('pro.orders.readOnly') }}</p>
 
             <p v-if="orders.length === 0" class="text-stone-600" data-testid="orders-empty">
                 {{ t('pro.orders.empty') }}
@@ -193,64 +199,7 @@ onBeforeUnmount(() => clearInterval(timer));
             <p v-if="detail.message.value" class="alert-error" role="alert">{{ detail.message.value }}</p>
         </section>
 
-        <section v-if="selected" class="card space-y-4" data-testid="order-detail">
-            <div class="flex items-start justify-between gap-3">
-                <h2 class="text-lg font-semibold">{{ t('pro.orders.details', { number: selected.number }) }}</h2>
-                <button type="button" class="btn-secondary" @click="selected = null">
-                    {{ t('pro.orders.close') }}
-                </button>
-            </div>
-            <ul class="divide-y divide-stone-200">
-                <li v-for="item in selected.items" :key="item.id" class="flex justify-between gap-3 py-2">
-                    <span>
-                        <strong>{{ item.quantity }} × {{ translated(item.name, locale) }}</strong>
-                        <span v-if="item.options.length" class="block text-sm text-stone-600">
-                            {{ item.options.map((o) => translated(o.name, locale)).join(', ') }}
-                        </span>
-                        <span v-if="item.note" class="block text-sm text-stone-600 italic">« {{ item.note }} »</span>
-                    </span>
-                    <span class="whitespace-nowrap">{{ money(item.line_total) }}</span>
-                </li>
-            </ul>
-            <dl class="grid gap-1 text-sm">
-                <div class="flex justify-between">
-                    <dt>{{ t('pro.orders.subtotal') }}</dt>
-                    <dd>{{ money(selected.subtotal) }}</dd>
-                </div>
-                <div class="flex justify-between text-stone-600">
-                    <dt>{{ selected.prices_include_tax ? t('pro.orders.taxIncluded') : t('pro.orders.taxAdded') }}</dt>
-                    <dd>{{ money(selected.tax_total) }}</dd>
-                </div>
-                <div class="flex justify-between text-base font-bold">
-                    <dt>{{ t('pro.orders.total') }}</dt>
-                    <dd>{{ money(selected.total) }}</dd>
-                </div>
-            </dl>
-            <dl class="grid gap-2 sm:grid-cols-3">
-                <div>
-                    <dt class="label">{{ t('pro.orders.customer') }}</dt>
-                    <dd>{{ selected.customer_name ?? t('common.none') }}</dd>
-                </div>
-                <div>
-                    <dt class="label">{{ t('pro.orders.phone') }}</dt>
-                    <dd>{{ selected.customer_phone ?? t('common.none') }}</dd>
-                </div>
-                <div>
-                    <dt class="label">{{ t('pro.orders.note') }}</dt>
-                    <dd>{{ selected.customer_note ?? t('common.none') }}</dd>
-                </div>
-            </dl>
-            <div>
-                <h3 class="label">{{ t('pro.orders.history') }}</h3>
-                <ol class="mt-1 space-y-1 text-sm">
-                    <li v-for="(h, i) in selected.history" :key="i">
-                        {{ d(new Date(h.created_at), 'short') }} — {{ t(`client.status.${h.to_status}`) }}
-                        <span class="text-stone-500">({{ t(`pro.orders.actors.${h.actor_type}`) }})</span>
-                        <span v-if="h.reason"> : {{ h.reason }}</span>
-                    </li>
-                </ol>
-            </div>
-        </section>
+        <OrderDetailPanel v-if="selected" :order="selected" @updated="(o) => (selected = o)" @close="selected = null" />
 
         <section v-if="settings" class="card space-y-4">
             <h2 class="text-lg font-semibold">{{ t('pro.orders.settingsTitle') }}</h2>
@@ -269,6 +218,31 @@ onBeforeUnmount(() => clearInterval(timer));
                     <input v-model="settings.allow_notes" type="checkbox" class="size-5" />
                     {{ t('pro.orders.allowNotes') }}
                 </label>
+                <div class="grid max-w-md gap-3 sm:grid-cols-2">
+                    <label class="block">
+                        <span class="label">{{ t('pro.orders.lateWarning') }}</span>
+                        <input
+                            v-model.number="settings.late_warning_minutes"
+                            type="number"
+                            min="1"
+                            max="240"
+                            class="input"
+                            data-testid="late-warning"
+                        />
+                    </label>
+                    <label class="block">
+                        <span class="label">{{ t('pro.orders.lateAlert') }}</span>
+                        <input
+                            v-model.number="settings.late_alert_minutes"
+                            type="number"
+                            min="2"
+                            max="480"
+                            class="input"
+                            data-testid="late-alert"
+                        />
+                    </label>
+                    <span class="hint sm:col-span-2">{{ t('pro.orders.lateHint') }}</span>
+                </div>
                 <label class="block max-w-xs">
                     <span class="label">{{ t('pro.orders.cutoff') }}</span>
                     <input v-model="settings.business_day_cutoff" type="time" class="input" />

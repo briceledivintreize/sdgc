@@ -149,6 +149,8 @@ export interface EstablishmentSettings {
         require_customer_phone: boolean;
         allow_notes: boolean;
         business_day_cutoff: string;
+        late_warning_minutes: number;
+        late_alert_minutes: number;
     };
 }
 
@@ -282,17 +284,113 @@ export interface Money {
     decimal: string;
 }
 
+// --- Opérations temps réel (Phase 5, docs/09-operations-temps-reel.md) ---------
+
+export type OrderPriority = 'normal' | 'urgent';
+export type LateLevel = 'warning' | 'alert' | null;
+export type TicketStatus = 'pending' | 'in_preparation' | 'ready' | 'cancelled';
+
+export interface OrderTicketSummary {
+    id: string;
+    station_id: string | null;
+    station_name: string;
+    status: TicketStatus;
+}
+
 export interface StaffOrderSummary {
     id: string;
     number: string;
     business_date: string;
     status: string;
-    table: { id: string; name: string; area: string } | null;
+    priority: OrderPriority;
+    late: LateLevel;
+    version: number;
+    table: { id: string; name: string; area: string; area_id: string } | null;
     items_count: number;
     total: Money;
     customer_name: string | null;
+    customer_note: string | null;
+    has_item_notes: boolean;
+    /** Postes concernés (§7.3), dès la réception. */
+    stations: string[];
+    tickets: OrderTicketSummary[];
     is_test: boolean;
     submitted_at: string;
+    accepted_at: string | null;
+    ready_at: string | null;
+}
+
+/** Réglages utiles aux écrans opérationnels (R104). */
+export interface OperationsMeta {
+    server_time: string;
+    late_warning_minutes: number;
+    late_alert_minutes: number;
+}
+
+export interface OrderBoard {
+    data: { active: StaffOrderSummary[]; recent: StaffOrderSummary[] };
+    meta: OperationsMeta & { today: string };
+}
+
+export interface StationTicket {
+    id: string;
+    status: TicketStatus;
+    station_id: string | null;
+    station_name: string;
+    created_at: string;
+    started_at: string | null;
+    ready_at: string | null;
+    cancelled_at: string | null;
+    order: {
+        id: string;
+        number: string;
+        status: string;
+        priority: OrderPriority;
+        late: LateLevel;
+        version: number;
+        table: { id: string; name: string; area: string; area_id: string } | null;
+        customer_note: string | null;
+        is_test: boolean;
+        submitted_at: string;
+    };
+    items: {
+        id: string;
+        name: Translatable;
+        quantity: number;
+        options: { group: Translatable; name: Translatable }[];
+        note: string | null;
+        status: string;
+    }[];
+}
+
+export interface StationBoard {
+    data: {
+        station: { id: string; name: string; type: StationType; is_default: boolean; is_active: boolean };
+        active: StationTicket[];
+        recent: StationTicket[];
+    };
+    meta: OperationsMeta & { can_operate: boolean };
+}
+
+export interface KdsStation {
+    id: string;
+    name: string;
+    type: StationType;
+    is_default: boolean;
+    is_active: boolean;
+    can_view: boolean;
+    can_operate: boolean;
+    member_ids?: string[];
+}
+
+export interface KdsStationsResponse {
+    data: KdsStation[];
+    meta: {
+        all_stations: boolean;
+        can_operate: boolean;
+        can_manage_members: boolean;
+        members: { user_id: string; name: string }[];
+    };
 }
 
 export interface StaffOrder extends StaffOrderSummary {
@@ -310,6 +408,8 @@ export interface StaffOrder extends StaffOrderSummary {
         status: string;
         tax_rate_basis_points: number;
         preparation_station_id: string | null;
+        preparation_ticket_id: string | null;
+        cancelled_reason: string | null;
     }[];
     subtotal: Money;
     tax_total: Money;
@@ -321,11 +421,14 @@ export interface StaffOrder extends StaffOrderSummary {
     customer_note: string | null;
     catalog_version: number;
     history: {
+        kind: 'status_changed' | 'priority_changed' | 'late_warning' | 'late_alert';
         from_status: string | null;
         to_status: string;
         actor_type: 'customer' | 'staff' | 'system';
         changed_by: string | null;
+        actor_name: string | null;
         reason: string | null;
+        details: Record<string, unknown> | null;
         created_at: string;
     }[];
 }

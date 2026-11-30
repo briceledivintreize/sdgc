@@ -1,4 +1,11 @@
 export default {
+    live: {
+        live: 'En direct',
+        reconnecting: 'Reconnexion…',
+        offline: 'Hors ligne',
+        polling: 'Actualisation toutes les {seconds} s',
+        lastSync: 'dernières données à {time}',
+    },
     connection: {
         online: 'En ligne',
         degraded: 'Serveur injoignable',
@@ -39,6 +46,8 @@ export default {
             title: 'Suivi de commande',
             number: 'Commande n° {number}',
             refreshing: 'Cette page s’actualise automatiquement toutes les {seconds} secondes.',
+            live: 'Cette page se met à jour automatiquement.',
+            reason: 'Motif indiqué par l’établissement : {reason}',
             lastUpdate: 'Mis à jour à {time}',
             refreshFailed: 'Actualisation impossible pour le moment : l’état affiché date de {time}.',
             notFound: 'Cette commande est introuvable. Vérifiez le lien ou adressez-vous au personnel.',
@@ -63,6 +72,13 @@ export default {
             partially_delivered: 'En partie servie',
             delivered: 'Servie',
             closed: 'Terminée',
+        },
+        itemStatus: {
+            pending: 'En attente',
+            in_preparation: 'En préparation',
+            ready: 'Prête',
+            delivered: 'Servie',
+            cancelled: 'Annulée',
         },
         menu: {
             title: 'Menu',

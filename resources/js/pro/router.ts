@@ -69,7 +69,22 @@ export const router = createRouter({
                 {
                     path: 'commandes',
                     name: 'establishment.orders',
+                    component: () => import('./pages/establishment/OrderBoardPage.vue'),
+                },
+                {
+                    path: 'commandes/historique',
+                    name: 'establishment.orders.history',
                     component: () => import('./pages/establishment/OrdersPage.vue'),
+                },
+                {
+                    path: 'postes',
+                    name: 'establishment.stations',
+                    component: () => import('./pages/establishment/StationsPage.vue'),
+                },
+                {
+                    path: 'postes/:stationId',
+                    name: 'establishment.kds',
+                    component: () => import('./pages/establishment/KdsPage.vue'),
                 },
                 {
                     path: 'equipe',

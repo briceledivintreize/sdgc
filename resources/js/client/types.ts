@@ -87,6 +87,11 @@ export interface CustomerOrder {
     is_test: boolean;
     submitted_at: string;
     tracking_token: string;
+    /** Motif de refus ou d'annulation (R107). */
+    status_reason: string | null;
+    version: number;
+    /** Canal temps réel privé de cette commande (R99). */
+    realtime_channel: string;
 }
 
 /** Ligne refusée par le serveur (R71). */

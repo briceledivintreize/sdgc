@@ -10,7 +10,9 @@ use App\Modules\IdentityAccess\Models\UserRole;
 use App\Modules\IdentityAccess\Roles\SystemRole;
 use App\Modules\QrAccess\Contracts\CustomerSessions;
 use App\Modules\Tenancy\Contracts\Memberships;
+use Illuminate\Broadcasting\BroadcastManager;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /*
@@ -240,4 +242,71 @@ function orderLine(array $product, int $quantity = 1, array $optionNames = ['Pla
     }
 
     return ['product_id' => $product['id'], 'quantity' => $quantity, 'option_ids' => $ids, ...($note !== null ? ['note' => $note] : [])];
+}
+
+/**
+ * Phase 5 : commande multi-postes (scénario 3). Ajoute un poste Bar et un cocktail
+ * routé vers le bar, puis le client commande un plat (cuisine) et deux cocktails (bar).
+ *
+ * @return array<string, mixed>
+ */
+function multiStationOrder(): array
+{
+    $ctx = readyToOrder();
+    $test = test();
+    $owner = $ctx['owner'];
+    $establishment = $ctx['establishment'];
+
+    $kitchenId = collect($test->actingAs($owner, 'sanctum')->getJson(establishmentApi($establishment, '/preparation-stations'))->json('data'))
+        ->firstWhere('name', 'Cuisine')['id'];
+    $barId = $test->actingAs($owner, 'sanctum')
+        ->postJson(establishmentApi($establishment, '/preparation-stations'), ['name' => 'Bar', 'station_type' => 'bar'])
+        ->assertCreated()->json('data.id');
+    $cocktail = $test->actingAs($owner, 'sanctum')->postJson(establishmentApi($establishment, '/products'), productPayload($ctx['categoryId'], [
+        'name' => ['fr' => 'Mojito'],
+        'base_price' => '3000',
+        'preparation_station_id' => $barId,
+    ]))->assertCreated()->json('data');
+    $test->actingAs($owner, 'sanctum')
+        ->putJson(establishmentApi($establishment, "/products/{$cocktail['id']}/availability"), ['status' => 'available'])
+        ->assertOk();
+
+    $trackingToken = asCustomer($ctx['cookie'])->postJson(api('/public/orders'), [
+        'items' => [orderLine($ctx['product'], 1, ['Plantain'], 'Sans piment'), ['product_id' => $cocktail['id'], 'quantity' => 2, 'option_ids' => []]],
+        'customer_note' => 'Anniversaire',
+    ], ['Idempotency-Key' => (string) Str::uuid()])->assertCreated()->json('data.tracking_token');
+
+    $orderId = $test->actingAs($owner, 'sanctum')->getJson(establishmentApi($establishment, '/orders'))->json('data.0.id');
+
+    return [...$ctx, 'kitchenId' => $kitchenId, 'barId' => $barId, 'cocktail' => $cocktail, 'orderId' => $orderId, 'trackingToken' => $trackingToken];
+}
+
+/** Accepte la commande (gérant propriétaire) et renvoie les tickets indexés par nom de poste. */
+function acceptOrder(array $ctx): array
+{
+    $data = test()->actingAs($ctx['owner'], 'sanctum')
+        ->postJson(establishmentApi($ctx['establishment'], "/orders/{$ctx['orderId']}/accept"))
+        ->assertOk()->json('data');
+
+    return collect($data['tickets'])->keyBy('station_name')->all();
+}
+
+/**
+ * Pilote Reverb réel (signature calculée localement, aucun réseau) pour tester
+ * l'autorisation des canaux : le pilote « null » des tests accepte tout.
+ */
+function useReverbBroadcaster(): void
+{
+    config([
+        'broadcasting.default' => 'reverb',
+        'broadcasting.connections.reverb.key' => 'test-key',
+        'broadcasting.connections.reverb.secret' => 'test-secret',
+        'broadcasting.connections.reverb.app_id' => 'test-app',
+        'broadcasting.connections.reverb.options.host' => '127.0.0.1',
+        'broadcasting.connections.reverb.options.port' => 9,
+        'broadcasting.connections.reverb.options.scheme' => 'http',
+        'broadcasting.connections.reverb.options.useTLS' => false,
+    ]);
+    app(BroadcastManager::class)->forgetDrivers();
+    require base_path('routes/channels.php');
 }

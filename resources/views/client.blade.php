@@ -7,6 +7,10 @@
     <meta name="robots" content="noindex">
     <title>{{ config('app.name') }}</title>
     {{-- Bundle client minimal : aucune police externe, aucun code des interfaces internes. --}}
+    {{-- Temps réel (R99) : clé PUBLIQUE et adresse du serveur, lues à l'exécution. Jamais de secret. --}}
+    @if ($realtime = \App\Support\Realtime\Realtime::clientConfig())
+    <meta name="sgdc-realtime" content="{{ json_encode($realtime) }}">
+    @endif
     @vite('resources/js/client/main.ts')
 </head>
 <body class="min-h-dvh bg-stone-50 text-stone-900 antialiased">

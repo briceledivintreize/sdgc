@@ -35,4 +35,4 @@ export async function logout(page: Page): Promise<void> {
 
 /** Morceaux JavaScript propres à l'espace pro : ils ne doivent jamais être servis au client. */
 export const PRO_CHUNK =
-    /\/assets\/(pro|EstablishmentLayout|(Login|Register|Invitation|Establishments|CreateEstablishment|Overview|Orders|Floor|Menu|MenuSettings|ProductEditor|Team|Roles|Audit)Page|TableCard|OptionGroupsEditor)-[\w-]+\.js$/;
+    /\/assets\/(pro|EstablishmentLayout|(Login|Register|Invitation|Establishments|CreateEstablishment|Overview|Orders|OrderBoard|Stations|Kds|Floor|Menu|MenuSettings|ProductEditor|Team|Roles|Audit)Page|TableCard|OptionGroupsEditor|OrderDetailPanel|useStaffLive|operations)-[\w-]+\.js$/;
