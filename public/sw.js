@@ -45,7 +45,13 @@ self.addEventListener('install', (event) => {
             if (!entry) throw new Error(`Entrée ${ENTRY} absente du manifeste.`);
             const cache = await caches.open(SHELL_PREFIX + VERSION);
             const files = [...new Set(collect(manifest, ENTRY))].map((file) => `/build/${file}`);
-            await cache.addAll([...files, SHELL_URL]);
+            await cache.addAll(files);
+            // La coquille n'a besoin d'aucune session : elle est demandée SANS cookie. Sinon, la
+            // réponse pouvait ramener l'ancien cookie de session pendant une connexion en cours
+            // et déconnecter l'utilisateur (docs/12 §4).
+            const shell = await fetch(SHELL_URL, { credentials: 'omit', cache: 'no-store' });
+            if (!shell.ok) throw new Error(`Coquille ${SHELL_URL} indisponible (${shell.status}).`);
+            await cache.put(SHELL_URL, shell);
             await self.skipWaiting();
         })(),
     );

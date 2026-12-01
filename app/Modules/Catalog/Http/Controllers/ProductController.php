@@ -100,6 +100,7 @@ final class ProductController extends Controller
      */
     public function availability(Request $request, string $establishment, string $product, SetProductAvailability $set, EstablishmentDirectory $establishments): JsonResponse
     {
+        $this->authorizeAny((string) $request->user()?->getAuthIdentifier(), Permission::ProductsToggleAvailability, Permission::CatalogManage);
         $data = $request->validate(['status' => ['required', Rule::in(SetProductAvailability::STATUSES)]]);
         $model = $this->find($product);
         $involvesPublication = $data['status'] === 'hidden' || $model->availability_status === 'hidden';

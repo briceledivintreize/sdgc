@@ -27,6 +27,11 @@ Document de référence : [`../cahier_conception_plateforme_commande_qr_gestion_
 | [13-chat-stocks-analytics.md](13-chat-stocks-analytics.md) | Phase 9 : chat lié aux commandes, stocks et alertes de seuil, rapports de performance, exports CSV protégés, règles R157 à R171, limites connues |
 | [14-preproduction.md](14-preproduction.md) | Socle de préproduction : sauvegardes chiffrées et restauration testée, supervision et alertes, en-têtes de sécurité, contrôle de configuration, procédures de restauration et de déploiement, revue du §17, règles R172 à R184 |
 | [15-donnees-personnelles.md](15-donnees-personnelles.md) | Décision D7 : inventaire des données personnelles des clients, anonymisation après 90 jours, purge des sessions, journal et simulation, règles R185 à R190 |
+| [16-edge-prototype-reseau.md](16-edge-prototype-reseau.md) | Phase 10, étape 1 : prototype réseau du mode Edge, trois stratégies d'accès (DNS local, autorité interne, HTTP), protocole d'essai et critères go/no-go, kit (`compose.edge.yaml`, page de diagnostic), règles R191 à R196 |
+| [17-revue-securite.md](17-revue-securite.md) | Revue de sécurité interne : contrôle systématique des autorisations (114 routes), constats et corrections, risques résiduels pour l'audit externe |
+| [18-tests-de-charge.md](18-tests-de-charge.md) | Scénario « coup de feu » (`tests/load/rush.mjs`), défauts de limitation corrigés, première mesure locale indicative, protocole de mesure sur le serveur réel |
+| [19-modele-de-donnees.md](19-modele-de-donnees.md) | Modèle de données : principes, domaines, cycle d'une commande ; annexe générée depuis la base (tables, colonnes, clés étrangères) |
+| [guides/](guides/) | Guides du gérant, du serveur, de la cuisine et du bar, de l'administrateur de la plateforme (§23.4) |
 | [api/openapi.json](api/openapi.json) | Contrat de l'API v1 (OpenAPI, généré par Scramble) |
 
 ## État au 30/11/2026
@@ -42,6 +47,13 @@ Document de référence : [`../cahier_conception_plateforme_commande_qr_gestion_
 - **Phase 8 terminée** (PWA et robustesse réseau) : 612 tests Pest, 36 tests Vitest, 34 tests E2E ; Larastan niveau 8 sans erreur. Les 11 critères du §21.4 sont vérifiés (docs/12 §6). CI au vert sur le commit `688e956`.
 - **Phase 9 terminée** (chat, stocks et analytics, V1.1) : 654 tests Pest, 38 tests Vitest, 36 tests E2E ; Larastan niveau 8 sans erreur. Règles R157 à R171 (docs/13). CI au vert sur le commit `04584f2`.
 - **Socle de préproduction réalisé** : sauvegardes chiffrées avec restauration de contrôle, supervision, CSP et en-têtes, contrôle de démarrage, audit des dépendances (docs/14). 696 tests Pest, 38 tests Vitest, 37 tests E2E ; Larastan niveau 8 sans erreur. CI au vert sur le commit `c6738f5`, image Docker comprise.
-- **Décisions D2 et D7 appliquées** (01/12/2026) : pilote au Togo (XOF), 16 pays d'Afrique de l'Ouest pris en charge, prix TTC sans frais de service ; anonymisation des données des clients après 90 jours (docs/15). 710 tests Pest, 41 tests Vitest, 38 tests E2E ; Larastan niveau 8 sans erreur.
+- **Décisions D2 et D7 appliquées** (01/12/2026) : pilote au Togo (XOF), 16 pays d'Afrique de l'Ouest pris en charge, prix TTC sans frais de service ; anonymisation des données des clients après 90 jours (docs/15). 710 tests Pest, 41 tests Vitest, 38 tests E2E ; Larastan niveau 8 sans erreur. CI au vert sur le commit `bc6b1de`.
+- **Phase 10 commencée** (01/12/2026) : kit du prototype réseau Edge prêt (docs/16) ; l'essai sur place attend le matériel. Aucun code de synchronisation avant ses résultats (R191). 717 tests Pest, 46 tests Vitest, 40 tests E2E ; Larastan niveau 8 sans erreur. Correction : perte de session aléatoire juste après connexion ou inscription (docs/12 §4).
+- **Phase 11 avancée** (01/12/2026), sans attendre le serveur :
+  - effacement sur demande des données d'un client (docs/15 R197 à R199) ;
+  - revue de sécurité interne, avec 6 corrections (docs/17) ;
+  - scénario de charge et 3 défauts de limitation corrigés (docs/18) ;
+  - modèle de données (docs/19) et guides utilisateurs (docs/guides).
+  - 842 tests Pest, 46 tests Vitest, 41 tests E2E ; Larastan niveau 8 sans erreur.
 - **Avant le pilote** : VPS et domaine (D3), stockage S3 réel, déploiement de staging avec restauration sur ce serveur ; taux de TVA confirmé par le comptable ; durées de conservation confirmées au regard du droit togolais.
 - Facultatif : sortir le projet du dossier `Downloads` (B5).

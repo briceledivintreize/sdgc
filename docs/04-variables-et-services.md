@@ -32,6 +32,7 @@ Légende :
 | `IDEMPOTENCY_KEY_TTL_HOURS` | `48` | — | Conservation des clés d'idempotence |
 | `RATE_LIMIT_PUBLIC_ORDERS_PER_MINUTE` | `10` | — | Anti-abus sur la création de commandes (§17) |
 | `RATE_LIMIT_PUBLIC_REQUESTS_PER_MINUTE` | `5` | — | Anti-spam sur les demandes et messages |
+| `RATE_LIMIT_SHARED_IP_FACTOR` | `10` | — | Plafond par adresse IP = limite × facteur : tous les téléphones d'un Wi-Fi partagent une adresse ; les limites visent chaque téléphone ([18-tests-de-charge.md](18-tests-de-charge.md)) |
 | `DEFAULT_CURRENCY` | `XAF` (selon D2) | — | Devise proposée à la création d'un établissement |
 | `DEFAULT_ESTABLISHMENT_TIMEZONE` | `Africa/Douala` (selon D2) | — | Fuseau proposé par défaut |
 
@@ -125,7 +126,8 @@ Détails, procédures et contrôles : [14-preproduction.md](14-preproduction.md)
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` 🔒 | V1.1 | Notifications push Web (clés générées localement, sans fournisseur) |
 | `PAYMENT_PROVIDER_*` 🔒 | V2 | Selon le fournisseur retenu (§9.2) |
 | `SMS_PROVIDER_*` 🔒 / `WHATSAPP_*` 🔒 | Ultérieure | SMS ou WhatsApp en option (§8.1) |
-| `EDGE_CLOUD_SYNC_URL`, `EDGE_NODE_TOKEN` 🔒 | 10 | Synchronisation entre l'Edge et le Cloud |
+| `EDGE_CLOUD_SYNC_URL`, `EDGE_NODE_TOKEN` 🔒 | 10 | Synchronisation entre l'Edge et le Cloud (après le prototype, R191) |
+| `EDGE_TLS`, `EDGE_HOST`, `EDGE_DNS_API_TOKEN` 🔒, `CADDY_DNS_MODULE` | 10, prototype | Stratégie d'accès au serveur local, nom résolu par le DNS du Wi-Fi, jeton DNS (stratégie A), module DNS de Caddy : voir `.env.edge.example` et [16-edge-prototype-reseau.md](16-edge-prototype-reseau.md) |
 
 ## 2. Services externes
 

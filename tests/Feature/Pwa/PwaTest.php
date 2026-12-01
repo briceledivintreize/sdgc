@@ -49,3 +49,10 @@ it('ne met jamais en cache ni ne rejoue une requête qui modifie des données (R
         // Un menu par table : clé de cache liée au jeton du QR Code (R149).
         ->toContain('?table=${token}');
 });
+
+it('met la coquille en cache sans cookie, pour ne jamais écraser une session en cours (docs/12 §4)', function (): void {
+    $sw = (string) file_get_contents(public_path('sw.js'));
+
+    expect($sw)->toContain("fetch(SHELL_URL, { credentials: 'omit', cache: 'no-store' })")
+        ->not->toContain('cache.addAll([...files, SHELL_URL])');
+});

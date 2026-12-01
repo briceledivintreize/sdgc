@@ -44,3 +44,24 @@ it('répond 401 (et non 500) à un visiteur non connecté qui ouvre un lien de l
 it('refuse un jeton QR de forme invalide', function (): void {
     $this->get('/q/trop-court')->assertNotFound();
 });
+
+/*
+| Course à la connexion : le badge de connexion interroge l'état toutes les 30 s. Si cette
+| requête renvoyait le cookie de session, une réponse partie avec l'ancienne session
+| pourrait écraser celle ouverte par la connexion ou l'inscription : déconnexion immédiate.
+*/
+it('ne touche jamais à la session : pas de cookie de session dans la réponse', function (string $path, array $headers): void {
+    config(['operations.health.token' => str_repeat('t', 40)]);
+
+    $response = $this->withHeaders(['Referer' => 'http://localhost/pro/inscription', ...$headers])->getJson($path);
+
+    expect($response->headers->getCookies())->toBe([]);
+})->with([
+    'état public' => ['/api/v1/system/status', []],
+    'état détaillé' => ['/api/v1/system/health', ['Authorization' => 'Bearer '.str_repeat('t', 40)]],
+]);
+
+it('garde la session pour les routes qui en ont besoin (témoin)', function (): void {
+    $this->withHeaders(['Referer' => 'http://localhost/pro/inscription'])->getJson('/api/v1/auth/me')
+        ->assertCookie(config('session.cookie'));
+});

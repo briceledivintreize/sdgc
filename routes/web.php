@@ -35,6 +35,9 @@ Route::view('/o/{trackingToken}', 'client')
     ->where('trackingToken', '[A-Za-z0-9_-]{16,128}')
     ->name('client.tracking');
 
+// Diagnostic réseau du prototype Edge (docs/16 R194) : contrôles techniques, aucune donnée.
+Route::view('/diagnostic-reseau', 'client')->name('client.diagnostic');
+
 // Images du catalogue (R63) : uniquement des fichiers WebP du dossier catalog/.
 Route::get('/media/{path}', MediaController::class)
     ->where('path', 'catalog/[0-9a-f-]{36}/(product|category)-[0-9a-f-]{36}-[a-z0-9]{8}-(1200|400)\.webp')

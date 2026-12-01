@@ -375,3 +375,178 @@ function businessDay(): array
 
     return $ctx;
 }
+
+/**
+ * Une journée de service avec toutes les données personnelles possibles : commande avec
+ * nom, téléphone et remarques ; message au chat ; demande avec remarque ; paiement nommé.
+ */
+function dayWithPersonalData(): array
+{
+    $ctx = billableTable();
+    asCustomer($ctx['cookie'])->postJson(api('/public/orders'), [
+        'items' => [orderLine($ctx['product'], 1, ['Plantain'], 'Sans oignon, pour Awa')],
+        'customer_name' => 'Awa Mensah',
+        'customer_phone' => '+228 90 12 34 56',
+        'customer_note' => 'Table près de la fenêtre',
+    ], ['Idempotency-Key' => (string) Str::uuid()])->assertCreated();
+    app('auth')->forgetGuards();
+    test()->postJson(api("/public/orders/{$ctx['trackingToken']}/messages"), ['body' => 'Je suis Awa, au 90 12 34 56'])->assertCreated();
+    asCustomer($ctx['cookie'])->postJson(api('/public/service-requests'), ['type' => 'bill', 'note' => 'Facture au nom de Mensah'])->assertCreated();
+    $invoice = prepareInvoice($ctx);
+    pay($ctx, $invoice['id'], ['amount' => '12500', 'method' => 'card', 'reference' => 'TPE-1', 'payer_label' => 'Awa Mensah'])->assertCreated();
+
+    return $ctx;
+}
+
+/** Ce qui doit rester intact : montants, taxes, statuts, numéros. */
+function financialFingerprint(): array
+{
+    return [
+        'orders' => DB::table('orders')->orderBy('id')->get(['id', 'status', 'order_number', 'subtotal', 'tax_total', 'total'])->toArray(),
+        'items' => DB::table('order_items')->orderBy('id')->get(['id', 'quantity', 'line_total'])->toArray(),
+        'payments' => DB::table('payments')->orderBy('id')->get(['id', 'amount', 'method', 'status', 'reference'])->toArray(),
+        'invoices' => DB::table('invoices')->orderBy('id')->get(['id', 'invoice_number', 'status'])->toArray(),
+    ];
+}
+
+function personalDataLeft(): array
+{
+    return [
+        'orders' => DB::table('orders')->where(fn ($q) => $q->whereNotNull('customer_name')->orWhereNotNull('customer_phone')->orWhereNotNull('customer_note'))->count(),
+        'items' => DB::table('order_items')->whereNotNull('note')->count(),
+        'messages' => DB::table('messages')->count(),
+        'service_requests' => DB::table('service_requests')->whereNotNull('note')->count(),
+        'payments' => DB::table('payments')->whereNotNull('payer_label')->count(),
+    ];
+}
+
+/** @return list<array{0: string, 1: string}> méthode, chemin relatif à l'établissement */
+function establishmentRoutes(): array
+{
+    $uuid = '01900000-0000-7000-8000-000000000000';
+
+    return [
+        ['GET', ''],
+        ['PATCH', ''],
+        ['GET', '/members'],
+        ['PUT', "/members/{$uuid}/roles"],
+        ['PUT', "/members/{$uuid}/status"],
+        ['GET', '/roles'],
+        ['POST', '/roles'],
+        ['PUT', "/roles/{$uuid}"],
+        ['DELETE', "/roles/{$uuid}"],
+        ['GET', '/invitations'],
+        ['POST', '/invitations'],
+        ['DELETE', "/invitations/{$uuid}"],
+        ['GET', '/audit-logs'],
+        ['GET', '/settings'],
+        ['PATCH', '/settings'],
+        ['PUT', '/order-acceptance'],
+        // Phase 2 — salle et QR Codes
+        ['GET', '/areas'],
+        ['POST', '/areas'],
+        ['PATCH', "/areas/{$uuid}"],
+        ['DELETE', "/areas/{$uuid}"],
+        ['GET', '/tables'],
+        ['POST', '/tables'],
+        ['PATCH', "/tables/{$uuid}"],
+        ['DELETE', "/tables/{$uuid}"],
+        ['PUT', "/tables/{$uuid}/status"],
+        ['POST', "/tables/{$uuid}/sessions"],
+        ['POST', "/table-sessions/{$uuid}/close"],
+        ['GET', '/qr-codes'],
+        ['GET', '/qr-codes/sheet'],
+        ['POST', '/qr-codes/printed'],
+        ['POST', "/tables/{$uuid}/qr-codes"],
+        ['GET', "/qr-codes/{$uuid}/image"],
+        ['DELETE', "/qr-codes/{$uuid}"],
+        // Phase 3 — catalogue
+        ['GET', '/preparation-stations'],
+        ['POST', '/preparation-stations'],
+        ['PATCH', "/preparation-stations/{$uuid}"],
+        ['DELETE', "/preparation-stations/{$uuid}"],
+        ['GET', '/tax-rules'],
+        ['POST', '/tax-rules'],
+        ['PATCH', "/tax-rules/{$uuid}"],
+        ['DELETE', "/tax-rules/{$uuid}"],
+        ['GET', '/categories'],
+        ['POST', '/categories'],
+        ['PATCH', "/categories/{$uuid}"],
+        ['DELETE', "/categories/{$uuid}"],
+        ['POST', "/categories/{$uuid}/image"],
+        ['DELETE', "/categories/{$uuid}/image"],
+        ['GET', '/products'],
+        ['POST', '/products'],
+        ['GET', "/products/{$uuid}"],
+        ['PATCH', "/products/{$uuid}"],
+        ['DELETE', "/products/{$uuid}"],
+        ['PUT', "/products/{$uuid}/availability"],
+        ['PUT', "/products/{$uuid}/options/{$uuid}/availability"],
+        ['POST', "/products/{$uuid}/image"],
+        ['DELETE', "/products/{$uuid}/image"],
+        // Phase 4 — commandes
+        ['GET', '/orders'],
+        ['GET', "/orders/{$uuid}"],
+        // Phase 5 — tableau des commandes, décisions, postes de préparation
+        ['GET', '/orders/board'],
+        ['POST', "/orders/{$uuid}/accept"],
+        ['POST', "/orders/{$uuid}/reject"],
+        ['POST', "/orders/{$uuid}/hold"],
+        ['POST', "/orders/{$uuid}/resume"],
+        ['POST', "/orders/{$uuid}/cancel"],
+        ['PUT', "/orders/{$uuid}/priority"],
+        ['GET', '/kds/stations'],
+        ['PUT', "/kds/stations/{$uuid}/members"],
+        ['GET', "/kds/stations/{$uuid}/tickets"],
+        ['POST', "/kds/tickets/{$uuid}/start"],
+        ['POST', "/kds/tickets/{$uuid}/ready"],
+        ['POST', "/kds/tickets/{$uuid}/items/{$uuid}/ready"],
+        // Phase 6 — salle et livraison, demandes des clients, notifications
+        ['GET', '/service/orders'],
+        ['POST', "/orders/{$uuid}/assign"],
+        ['POST', "/orders/{$uuid}/pick-up"],
+        ['POST', "/orders/{$uuid}/deliver"],
+        ['POST', "/orders/{$uuid}/issues"],
+        ['POST', "/order-issues/{$uuid}/resolve"],
+        ['GET', '/floor/overview'],
+        ['GET', '/service-requests'],
+        ['POST', "/service-requests/{$uuid}/acknowledge"],
+        ['POST', "/service-requests/{$uuid}/resolve"],
+        ['GET', '/notifications'],
+        ['POST', '/notifications/read-all'],
+        ['POST', "/notifications/{$uuid}/read"],
+        // Phase 7 — finance
+        ['GET', '/invoices'],
+        ['POST', '/invoices'],
+        ['GET', "/invoices/{$uuid}"],
+        ['POST', "/invoices/{$uuid}/settle"],
+        ['POST', "/invoices/{$uuid}/void"],
+        ['POST', "/invoices/{$uuid}/payments"],
+        ['POST', "/payments/{$uuid}/void"],
+        ['POST', "/payments/{$uuid}/refunds"],
+        ['GET', '/cash/current'],
+        ['GET', '/cash/sessions'],
+        ['POST', '/cash/sessions'],
+        ['GET', "/cash/sessions/{$uuid}"],
+        ['POST', "/cash/sessions/{$uuid}/close"],
+        ['POST', '/cash/movements'],
+        ['GET', '/reports/summary'],
+        ['GET', '/dashboard'],
+        // Phase 9 — échanges, stocks, performance, exports
+        ['GET', '/conversations'],
+        ['GET', "/conversations/{$uuid}"],
+        ['POST', "/conversations/{$uuid}/messages"],
+        ['POST', "/conversations/{$uuid}/close"],
+        ['POST', "/conversations/{$uuid}/reopen"],
+        ['GET', '/stock-items'],
+        ['POST', '/stock-items'],
+        ['PATCH', "/stock-items/{$uuid}"],
+        ['GET', "/stock-items/{$uuid}/movements"],
+        ['POST', "/stock-items/{$uuid}/movements"],
+        ['POST', '/stock-counts'],
+        ['GET', '/reports/performance'],
+        ['GET', '/exports/sales'],
+        // Décision D7 — effacement sur demande
+        ['POST', "/orders/{$uuid}/erase-customer-data"],
+    ];
+}

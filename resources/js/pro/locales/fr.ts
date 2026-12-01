@@ -253,6 +253,15 @@ export default {
         },
     },
     orders: {
+        erase: {
+            start: 'Effacer les données du client…',
+            explain:
+                'Efface immédiatement le nom, le téléphone, les remarques, les messages du chat et le nom du payeur. Les montants et l’historique restent. Action irréversible, journalisée.',
+            reason: 'Motif (par exemple : demande du client au comptoir)',
+            samePhone: 'Toutes les commandes passées avec ce téléphone dans l’établissement',
+            confirm: 'Effacer définitivement',
+            done: 'Données effacées pour {n} commande. | Données effacées pour {n} commandes.',
+        },
         title: 'Commandes',
         businessDate: 'Journée du',
         today: 'Aujourd’hui',
@@ -746,6 +755,7 @@ export default {
         inventory_move: 'Enregistrer des mouvements et inventaires de stock',
         inventory_manage: 'Gérer les articles de stock et recevoir les alertes',
         reports_export: 'Exporter les rapports (CSV)',
+        customers_erase: 'Effacer les données d’un client sur demande',
     },
     auditActions: {
         establishment_created: 'Établissement créé',
@@ -808,5 +818,6 @@ export default {
         stock_item_updated: 'Article de stock modifié',
         stock_counted: 'Inventaire de stock',
         report_exported: 'Rapport exporté',
+        privacy_customer_data_erased: 'Données d’un client effacées sur demande',
     },
 };

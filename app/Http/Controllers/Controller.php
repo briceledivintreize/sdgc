@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Modules\IdentityAccess\Contracts\Authorizer;
+use App\Modules\IdentityAccess\Contracts\Permission;
 use App\Support\Tenancy\TenantContext;
 
 /**
@@ -27,5 +28,22 @@ abstract class Controller
     protected function tenant(): TenantContext
     {
         return app(TenantContext::class);
+    }
+
+    /**
+     * docs/17 : contrôle grossier AVANT toute lecture ou validation, quand la permission
+     * exacte dépend de la ressource visée. Sans aucune des permissions : 403 tout de suite.
+     */
+    protected function authorizeAny(string $userId, Permission ...$permissions): void
+    {
+        $establishmentId = $this->tenant()->requireEstablishmentId();
+
+        foreach ($permissions as $permission) {
+            if ($this->authorizer()->can($userId, $permission, $establishmentId)) {
+                return;
+            }
+        }
+
+        $this->authorizer()->authorize($userId, $permissions[0], $establishmentId);
     }
 }

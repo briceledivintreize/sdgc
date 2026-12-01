@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Catalog\Contracts\StationDirectory;
 use App\Modules\Establishments\Contracts\EstablishmentDirectory;
 use App\Modules\FloorManagement\Contracts\TableDirectory;
+use App\Modules\IdentityAccess\Contracts\Permission;
 use App\Modules\KitchenBar\Contracts\StationAccess;
 use App\Modules\Ordering\Actions\ProgressPreparation;
 use App\Modules\Ordering\Http\OrderPresenter;
@@ -44,6 +45,8 @@ final class StationTicketController extends Controller
     ): JsonResponse {
         $userId = self::userId($request);
         $establishmentId = $this->tenant()->requireEstablishmentId();
+        // docs/17 : sans aucun droit sur les postes, 403 avant de chercher le poste.
+        $this->authorizeAny($userId, Permission::KdsOperate, Permission::KdsAllStations);
         $target = $stations->find($station) ?? throw new NotFoundHttpException;
 
         if (! $access->canView($userId, $establishmentId, $target->id)) {
@@ -132,6 +135,7 @@ final class StationTicketController extends Controller
     private function authorizeTicket(Request $request, string $ticketId, StationAccess $access): string
     {
         $userId = self::userId($request);
+        $this->authorizeAny($userId, Permission::KdsOperate, Permission::KdsAllStations);
         $stationId = ProgressPreparation::stationOf($ticketId);
 
         if ($stationId === null || ! $access->canOperate($userId, $this->tenant()->requireEstablishmentId(), $stationId)) {

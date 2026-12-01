@@ -1,0 +1,7 @@
+# docs/16 — stratégie B : nom local (EDGE_HOST, par exemple sgdc.lan) et autorité de
+# certification interne de Caddy. Les téléphones refusent ce certificat tant que
+# l'autorité n'y est pas installée : réservé aux appareils du personnel.
+{$EDGE_HOST} {
+	tls internal
+	import ../app.caddy
+}

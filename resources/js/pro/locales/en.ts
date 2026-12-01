@@ -244,6 +244,15 @@ const en: typeof fr = {
         },
     },
     orders: {
+        erase: {
+            start: 'Erase the customer’s data…',
+            explain:
+                'Immediately erases the name, phone, notes, chat messages and payer name. Amounts and history remain. Irreversible and logged.',
+            reason: 'Reason (for example: customer request at the counter)',
+            samePhone: 'All orders placed with this phone in this venue',
+            confirm: 'Erase permanently',
+            done: 'Data erased for {n} order. | Data erased for {n} orders.',
+        },
         title: 'Orders',
         businessDate: 'Business day',
         today: 'Today',
@@ -729,6 +738,7 @@ const en: typeof fr = {
         inventory_move: 'Record stock movements and counts',
         inventory_manage: 'Manage stock items and receive alerts',
         reports_export: 'Export reports (CSV)',
+        customers_erase: 'Erase a customer’s data on request',
     },
     auditActions: {
         establishment_created: 'Establishment created',
@@ -791,6 +801,7 @@ const en: typeof fr = {
         stock_item_updated: 'Stock item updated',
         stock_counted: 'Stock count',
         report_exported: 'Report exported',
+        privacy_customer_data_erased: 'Customer data erased on request',
     },
 };
 

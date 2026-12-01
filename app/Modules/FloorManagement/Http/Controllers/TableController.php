@@ -76,6 +76,7 @@ final class TableController extends Controller
     /** R26 : hors service (y entrer ou en sortir) → floor.manage ; autres statuts → tables.operate. */
     public function updateStatus(Request $request, string $establishment, string $table, SetTableStatus $setStatus): JsonResponse
     {
+        $this->authorizeAny((string) $request->user()?->getAuthIdentifier(), Permission::TablesOperate, Permission::FloorManage);
         $data = $request->validate(['status' => ['required', Rule::enum(TableStatus::class)]]);
         $status = TableStatus::from($data['status']);
         $model = $this->find($table);

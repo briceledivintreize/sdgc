@@ -181,7 +181,7 @@ La clé `BACKUP_ENCRYPTION_KEY` doit exister **en deux endroits** : sur le serve
 | Journalisation des actions sensibles | **Couvert** | `audit_logs` |
 | Protection des exports | **Couvert** | R171 |
 | Politique de conservation des données | **Couvert** | décision D7 ; [15-donnees-personnelles.md](15-donnees-personnelles.md) R185 à R190 (durées à confirmer au regard du droit togolais) |
-| Suppression / anonymisation | **Couvert** | anonymisation quotidienne après 90 jours, purge des sessions après 30 jours ; demande d'effacement individuelle encore manuelle (docs/15 §3) |
+| Suppression / anonymisation | **Couvert** | anonymisation quotidienne après 90 jours, purge des sessions après 30 jours, effacement sur demande (docs/15 R197) |
 | Doubles commandes, doubles paiements | **Couvert** | clés d'idempotence (R75, R135) |
 | Idempotence des webhooks et synchronisations | **Sans objet à ce jour** | aucun webhook entrant ; synchronisation Edge en Phase 10 |
 | Sessions expirées | **Couvert** | sessions client à durée de vie (R40) ; 401 gérés par les interfaces |
@@ -212,4 +212,4 @@ La CI installe `postgresql-client-18`, crée la base de contrôle, et exécute `
 - Les journaux d'erreurs partent sur la sortie d'erreur et, pour le niveau critique, vers le webhook. Aucun outil de suivi d'erreurs (type Sentry) n'est intégré : le choix reste ouvert, sans dépendance imposée (§25.14).
 - La latence est suivie par les requêtes lentes, sans métrique agrégée (percentiles). À compléter lors des tests de charge (Phase 11).
 - Pas de tests de charge ni d'audit de sécurité externe à ce stade (Phase 11).
-- Conservation et anonymisation des données : décidées (D7) et en place (docs/15). Restent la demande d'effacement individuelle et la confirmation juridique des durées.
+- Conservation et anonymisation des données : décidées (D7) et en place (docs/15). Reste la confirmation juridique des durées.

@@ -66,6 +66,9 @@ enum Permission: string
     case InventoryManage = 'inventory.manage';
     case ReportsExport = 'reports.export';
 
+    // Décision D7 — effacement sur demande des données d'un client (docs/15 R197)
+    case CustomersErase = 'customers.erase';
+
     public function scope(): PermissionScope
     {
         return match ($this) {

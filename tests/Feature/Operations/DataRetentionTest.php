@@ -9,56 +9,11 @@ use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 
 /*
 | Conservation des données personnelles — cahier §17 ; décision D7 ;
 | docs/15-donnees-personnelles.md R185 à R190.
 */
-
-/**
- * Une journée de service avec toutes les données personnelles possibles : commande avec
- * nom, téléphone et remarques ; message au chat ; demande avec remarque ; paiement nommé.
- */
-function dayWithPersonalData(): array
-{
-    $ctx = billableTable();
-    asCustomer($ctx['cookie'])->postJson(api('/public/orders'), [
-        'items' => [orderLine($ctx['product'], 1, ['Plantain'], 'Sans oignon, pour Awa')],
-        'customer_name' => 'Awa Mensah',
-        'customer_phone' => '+228 90 12 34 56',
-        'customer_note' => 'Table près de la fenêtre',
-    ], ['Idempotency-Key' => (string) Str::uuid()])->assertCreated();
-    app('auth')->forgetGuards();
-    test()->postJson(api("/public/orders/{$ctx['trackingToken']}/messages"), ['body' => 'Je suis Awa, au 90 12 34 56'])->assertCreated();
-    asCustomer($ctx['cookie'])->postJson(api('/public/service-requests'), ['type' => 'bill', 'note' => 'Facture au nom de Mensah'])->assertCreated();
-    $invoice = prepareInvoice($ctx);
-    pay($ctx, $invoice['id'], ['amount' => '12500', 'method' => 'card', 'reference' => 'TPE-1', 'payer_label' => 'Awa Mensah'])->assertCreated();
-
-    return $ctx;
-}
-
-/** Ce qui doit rester intact : montants, taxes, statuts, numéros. */
-function financialFingerprint(): array
-{
-    return [
-        'orders' => DB::table('orders')->orderBy('id')->get(['id', 'status', 'order_number', 'subtotal', 'tax_total', 'total'])->toArray(),
-        'items' => DB::table('order_items')->orderBy('id')->get(['id', 'quantity', 'line_total'])->toArray(),
-        'payments' => DB::table('payments')->orderBy('id')->get(['id', 'amount', 'method', 'status', 'reference'])->toArray(),
-        'invoices' => DB::table('invoices')->orderBy('id')->get(['id', 'invoice_number', 'status'])->toArray(),
-    ];
-}
-
-function personalDataLeft(): array
-{
-    return [
-        'orders' => DB::table('orders')->where(fn ($q) => $q->whereNotNull('customer_name')->orWhereNotNull('customer_phone')->orWhereNotNull('customer_note'))->count(),
-        'items' => DB::table('order_items')->whereNotNull('note')->count(),
-        'messages' => DB::table('messages')->count(),
-        'service_requests' => DB::table('service_requests')->whereNotNull('note')->count(),
-        'payments' => DB::table('payments')->whereNotNull('payer_label')->count(),
-    ];
-}
 
 it('anonymise les données des clients après 90 jours, sans toucher aux montants (R185, R186)', function (): void {
     dayWithPersonalData();

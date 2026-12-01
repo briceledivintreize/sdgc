@@ -30,15 +30,21 @@ export const e2eEnv = {
     REVERB_SCHEME: 'http',
     REVERB_SERVER_HOST: '127.0.0.1',
     REVERB_SERVER_PORT: String(reverbPort),
+    // Plusieurs processus pour le serveur PHP intégré (non pris en charge sous Windows) :
+    // la suite grandit, un seul processus ralentit les tests jusqu'à l'échec.
+    ...(process.platform !== 'win32' ? { PHP_CLI_SERVER_WORKERS: '4' } : {}),
 };
 
 export default defineConfig({
     testDir: 'tests/e2e',
     globalSetup: './tests/e2e/global-setup.ts',
     fullyParallel: true,
-    // Le serveur PHP intégré traite une requête à la fois : au-delà de 2 workers,
-    // les tests se disputent le serveur et deviennent instables.
+    // Le serveur PHP intégré traite une requête à la fois sous Windows : au-delà de
+    // 2 workers, les tests se disputent le serveur et deviennent instables.
     workers: 2,
+    // Sous Windows, le serveur reste mono-processus : 10 s laissent passer une requête
+    // en file d'attente sans masquer un vrai défaut (les attentes longues restent explicites).
+    expect: { timeout: 10_000 },
     forbidOnly: !!process.env.CI,
     retries: process.env.CI ? 1 : 0,
     reporter: process.env.CI ? 'github' : 'list',

@@ -1,0 +1,11 @@
+# docs/16 — stratégie A : nom public (EDGE_HOST, par exemple commande.<domaine>), résolu
+# vers ce serveur par le DNS local du Wi-Fi. Certificat public obtenu par défi DNS
+# (Let's Encrypt DNS-01) : aucun port n'est ouvert vers Internet (R193). Il faut Internet
+# à l'installation, puis au moins une fois tous les 60 jours pour le renouvellement.
+{$EDGE_HOST} {
+	tls {
+		dns cloudflare {env.EDGE_DNS_API_TOKEN}
+		resolvers 1.1.1.1 9.9.9.9
+	}
+	import ../app.caddy
+}

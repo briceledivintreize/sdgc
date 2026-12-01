@@ -48,6 +48,10 @@ return [
         'public_orders_per_minute' => (int) env('RATE_LIMIT_PUBLIC_ORDERS_PER_MINUTE', 10),
         'public_requests_per_minute' => (int) env('RATE_LIMIT_PUBLIC_REQUESTS_PER_MINUTE', 5),
         'service_requests_per_minute' => (int) env('RATE_LIMIT_SERVICE_REQUESTS_PER_MINUTE', 6),
+        // docs/18 : dans un établissement, tous les téléphones du Wi-Fi sortent par la MÊME
+        // adresse IP. Les limites visent donc chaque téléphone (sa session client) ; le
+        // plafond par adresse, garde-fou contre l'abus, vaut cette limite × ce facteur.
+        'shared_ip_factor' => max(1, (int) env('RATE_LIMIT_SHARED_IP_FACTOR', 10)),
     ],
 
     'defaults' => [

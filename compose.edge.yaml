@@ -1,0 +1,110 @@
+# Prototype du serveur local Edge (docs/16-edge-prototype-reseau.md), sur un mini-PC
+# du réseau de l'établissement. Même image que le Cloud, en APP_NODE_ROLE=edge.
+#
+#   cp .env.edge.example .env          # puis renseigner les secrets
+#   docker compose -f compose.edge.yaml up -d --build
+#   docker compose -f compose.edge.yaml run --rm app php artisan migrate --force
+#
+# R193 : jamais exposé sur Internet. Aucune redirection de port sur la box ; seuls
+# les appareils du Wi-Fi de l'établissement joignent ce serveur.
+# R195 : base de test, aucune donnée réelle.
+
+name: sgdc-edge
+
+x-app: &app
+  build:
+    context: .
+    target: runtime
+  image: sgdc-app:edge
+  env_file: .env
+  environment:
+    APP_NODE_ROLE: edge
+    DB_HOST: postgres
+    REDIS_HOST: redis
+  restart: unless-stopped
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  volumes:
+    - storage:/var/www/html/storage/app
+    # Sauvegardes locales du serveur Edge (§12.5, §23.3).
+    - backups:/var/www/html/storage/backups
+
+services:
+  app:
+    <<: *app
+
+  queue:
+    <<: *app
+    command: ["php", "artisan", "queue:work", "--tries=3", "--max-time=3600"]
+
+  scheduler:
+    <<: *app
+    command: ["php", "artisan", "schedule:work"]
+
+  reverb:
+    <<: *app
+    command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
+
+  # Stratégie d'accès choisie par EDGE_TLS : dns (A), internal (B) ou http (C).
+  web:
+    build:
+      context: .
+      target: web-edge
+      args:
+        CADDY_DNS_MODULE: ${CADDY_DNS_MODULE:-github.com/caddy-dns/cloudflare}
+    image: sgdc-web:edge
+    command: ["caddy", "run", "--config", "/etc/caddy/edge/${EDGE_TLS:-internal}.Caddyfile", "--adapter", "caddyfile"]
+    environment:
+      EDGE_HOST: ${EDGE_HOST:?EDGE_HOST doit être défini dans .env}
+      EDGE_DNS_API_TOKEN: ${EDGE_DNS_API_TOKEN:-}
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      - app
+      - reverb
+    restart: unless-stopped
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-sgdc}
+      POSTGRES_USER: ${DB_USERNAME:-sgdc}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD doit être défini dans .env}
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-sgdc} -d ${DB_DATABASE:-sgdc}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?REDIS_PASSWORD doit être défini dans .env}", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$${REDIS_PASSWORD}\" --no-auth-warning ping | grep PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    restart: unless-stopped
+
+volumes:
+  backups:
+  pgdata:
+  redisdata:
+  storage:
+  caddy_data:
+  caddy_config:

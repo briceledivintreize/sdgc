@@ -1,0 +1,5 @@
+# docs/16 — stratégie C, pour comparaison seulement : HTTP sur le réseau local. Sans
+# HTTPS, le navigateur refuse le service worker (PWA) et la caméra.
+http://{$EDGE_HOST} {
+	import ../app.caddy
+}

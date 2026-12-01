@@ -12,5 +12,11 @@ export const router = createRouter({
         { path: '/q/:token/panier', name: 'cart', component: () => import('./pages/CartPage.vue') },
         { path: '/q/:token/commandes', name: 'my-orders', component: () => import('./pages/MyOrdersPage.vue') },
         { path: '/o/:trackingToken', name: 'tracking', component: () => import('./pages/TrackingPage.vue') },
+        // docs/16 : diagnostic du prototype réseau Edge, à ouvrir sur chaque téléphone.
+        {
+            path: '/diagnostic-reseau',
+            name: 'diagnostic',
+            component: () => import('./pages/NetworkDiagnosticPage.vue'),
+        },
     ],
 });

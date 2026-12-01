@@ -23,13 +23,41 @@ const action = useSubmit();
 const pending = ref<ReasonAction | null>(null);
 const reason = ref('');
 
+// Décision D7 (docs/15 R197) : effacement sur demande des données du client.
+const erase = useSubmit();
+const erasing = ref(false);
+const eraseReason = ref('');
+const eraseSamePhone = ref(false);
+const erased = ref<Record<string, number> | null>(null);
+
 watch(
     () => props.order.id,
     () => {
         pending.value = null;
         reason.value = '';
+        erasing.value = false;
+        eraseReason.value = '';
+        eraseSamePhone.value = false;
+        erased.value = null;
     },
 );
+
+async function confirmErase(): Promise<void> {
+    const base = `/establishments/${establishment.value?.id}/orders/${props.order.id}`;
+    const result = await erase.run(() =>
+        apiFetch<{ data: Record<string, number> }>(`${base}/erase-customer-data`, {
+            method: 'POST',
+            body: { reason: eraseReason.value.trim(), same_phone: eraseSamePhone.value },
+        }),
+    );
+    if (!result) return;
+    erased.value = result.data;
+    erasing.value = false;
+    eraseReason.value = '';
+    eraseSamePhone.value = false;
+    const fresh = await apiFetch<{ data: StaffOrder }>(base).catch(() => null);
+    if (fresh) emit('updated', fresh.data);
+}
 
 const money = (m: Money) => formatMoney(m.decimal, m.currency, locale.value);
 const status = computed(() => props.order.status);
@@ -280,6 +308,56 @@ function historyLabel(h: StaffOrder['history'][number]): string {
                 <dd>{{ order.customer_note ?? t('common.none') }}</dd>
             </div>
         </dl>
+        <div v-if="can('customers.erase')" class="rounded-lg bg-stone-50 p-3 text-sm" data-testid="erase-customer">
+            <p v-if="erased" class="mb-2 text-emerald-800" role="status" data-testid="erase-done">
+                {{ t('pro.orders.erase.done', { n: erased.orders_in_scope ?? 0 }, erased.orders_in_scope ?? 0) }}
+            </p>
+            <button
+                v-if="!erasing"
+                type="button"
+                class="text-red-800 underline"
+                data-testid="erase-start"
+                @click="
+                    erasing = true;
+                    erased = null;
+                "
+            >
+                {{ t('pro.orders.erase.start') }}
+            </button>
+            <form v-else class="space-y-2" @submit.prevent="confirmErase">
+                <p>{{ t('pro.orders.erase.explain') }}</p>
+                <label class="block">
+                    <span class="label">{{ t('pro.orders.erase.reason') }}</span>
+                    <input
+                        v-model="eraseReason"
+                        class="input"
+                        minlength="5"
+                        maxlength="255"
+                        required
+                        data-testid="erase-reason"
+                    />
+                </label>
+                <label v-if="order.customer_phone" class="flex items-center gap-2">
+                    <input v-model="eraseSamePhone" type="checkbox" data-testid="erase-same-phone" />
+                    {{ t('pro.orders.erase.samePhone') }}
+                </label>
+                <p v-if="erase.message.value" class="alert-error" role="alert">{{ erase.message.value }}</p>
+                <p v-if="erase.errorFor('reason')" class="text-red-700">{{ erase.errorFor('reason') }}</p>
+                <div class="flex gap-2">
+                    <button
+                        type="submit"
+                        class="btn-danger"
+                        :disabled="erase.busy.value || eraseReason.trim().length < 5"
+                        data-testid="erase-confirm"
+                    >
+                        {{ t('pro.orders.erase.confirm') }}
+                    </button>
+                    <button type="button" class="btn-secondary" @click="erasing = false">
+                        {{ t('common.cancel') }}
+                    </button>
+                </div>
+            </form>
+        </div>
         <div>
             <h3 class="label">{{ t('pro.orders.history') }}</h3>
             <ol class="mt-1 space-y-1 text-sm" data-testid="order-history">

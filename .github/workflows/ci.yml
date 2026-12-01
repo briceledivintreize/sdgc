@@ -143,4 +143,25 @@ jobs:
           context: .
           target: web
           push: false
+          load: true
           tags: sgdc-web:ci
+      # docs/16 : Caddy du prototype Edge, avec le module DNS (stratégie A).
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: web-edge
+          push: false
+          load: true
+          tags: sgdc-web-edge:ci
+      # Chaque Caddyfile est validé par Caddy lui-même (valeurs factices, aucun appel réseau).
+      - run: docker run --rm -e APP_DOMAIN=sgdc.example sgdc-web:ci caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      - run: |
+          for mode in dns internal http; do
+            docker run --rm -e EDGE_HOST=commande.sgdc.example -e EDGE_DNS_API_TOKEN=ci0000000000000000000000000000000000000000               sgdc-web-edge:ci caddy validate --config /etc/caddy/edge/$mode.Caddyfile --adapter caddyfile
+          done
+      # Les fichiers Compose (Cloud et prototype Edge) sont syntaxiquement valides.
+      - run: |
+          cp .env.example .env
+          DB_PASSWORD=ci REDIS_PASSWORD=ci docker compose -f compose.yaml config --quiet
+          cp .env.edge.example .env
+          DB_PASSWORD=ci REDIS_PASSWORD=ci docker compose -f compose.edge.yaml config --quiet

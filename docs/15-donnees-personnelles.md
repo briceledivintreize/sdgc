@@ -36,11 +36,20 @@ Les données du **personnel** (comptes, journaux d'audit) ne relèvent pas de ce
 - **R189** — Chaque exécution est **journalisée** (`retention_runs` : statut, nombre d'enregistrements traités par catégorie, sans aucune valeur effacée). Un échec est une alerte critique (R179). L'état de santé (R178) signale une tâche qui n'a pas réussi depuis plus de 26 heures.
 - **R190** — `sgdc:data:retention --dry-run` compte ce qui serait traité **sans rien modifier**, pour contrôle avant la première exécution réelle.
 
+- **R197** — **Effacement sur demande** : un client peut demander l'effacement immédiat de ses données. Le responsable ouvre une de ses commandes et choisit « Effacer les données du client… ». Cette action (permission `customers.erase`, propriétaire et gérant) :
+  - exige un **motif** ;
+  - peut couvrir **toutes les commandes passées avec le même téléphone** dans l'établissement, jamais dans un autre ;
+  - efface, dans ce périmètre, ce que R185 efface à l'échéance : nom, téléphone, remarques, messages du chat, remarques des demandes, nom du payeur.
+
+  Route : `POST /establishments/{id}/orders/{order}/erase-customer-data`. Contrat `App\Support\Privacy\ErasureTask` : chaque module efface ses propres données.
+- **R198** — L'effacement se fait **tout ou rien** (une transaction) et ne touche **jamais** aux montants, taxes, numéros, statuts ni à l'historique des commandes (R186).
+- **R199** — Il est **journalisé** (`privacy.customer_data_erased`) : auteur, motif, nombre d'enregistrements par catégorie. Aucune valeur effacée ne figure dans le journal.
+
 Durées réglables par configuration (`DATA_RETENTION_CUSTOMER_DAYS`, `DATA_RETENTION_SESSION_DAYS`), avec un **minimum** de 7 jours : une erreur de saisie ne peut pas tout effacer d'un coup.
 
 ## 3. Limites et points à confirmer
 
 - Les durées doivent être **confirmées** au regard du droit togolais de la protection des données (et de celui de chaque pays de déploiement) avant le pilote.
 - Les **sauvegardes** gardent les données telles qu'elles étaient au moment de la sauvegarde, pendant leur rétention (14 jours, R174). Une donnée anonymisée disparaît donc entièrement des sauvegardes au plus tard 14 jours après.
-- **Demande d'effacement** d'un client avant l'échéance : pas encore d'écran dédié. Le client n'ayant pas de compte, il faut l'identifier par le numéro de commande et le téléphone ; la procédure manuelle sera écrite avec l'établissement pilote.
+- **Demande d'effacement** avant l'échéance : écran en place (R197). Le client n'ayant pas de compte, le personnel l'identifie par une de ses commandes (numéro, table, heure) et son téléphone, s'il en a donné un. La consigne d'accueil de ces demandes est à écrire avec l'établissement pilote.
 - Les remarques de **service** saisies par le personnel (signalements, motifs) peuvent citer un client. Elles ne sont pas effacées : la consigne à donner au personnel est de ne pas y écrire de nom.

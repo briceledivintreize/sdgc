@@ -123,7 +123,11 @@ test('annulation avec motif (scénario 13) et resynchronisation d’un poste apr
     await expect(kitchen.getByTestId('kds-column-pending').getByTestId('kds-ticket')).toHaveCount(1);
     await tablet.setOffline(false);
     await expect(kitchen.getByTestId('live-status')).toHaveAttribute('data-state', 'live', { timeout: 30_000 });
-    await expect(kitchen.getByTestId('kds-column-pending').getByTestId('kds-ticket')).toHaveCount(0);
+    // Resynchronisation par l'API (R102) : le serveur de test traite une requête à la fois,
+    // d'où un délai plus long quand toute la suite tourne en parallèle.
+    await expect(kitchen.getByTestId('kds-column-pending').getByTestId('kds-ticket')).toHaveCount(0, {
+        timeout: 15_000,
+    });
     await expect(kitchen.getByTestId('kds-column-recent').getByTestId('kds-ticket')).toContainText('ne pas servir');
 
     // Le client voit l'annulation et son motif, sans recharger.

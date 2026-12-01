@@ -43,6 +43,8 @@ final class EstablishmentSettingsController extends Controller
     {
         $userId = self::userId($request);
         $establishmentId = $this->tenant()->requireEstablishmentId();
+        // docs/17 : sans droit de lecture, rien n'est lu ni journalisé.
+        $this->authorizer()->authorize($userId, Permission::EstablishmentView, $establishmentId);
 
         $data = $request->validate([
             'tables' => ['sometimes', 'array:allow_shared_sessions,status_after_close'],
@@ -63,6 +65,11 @@ final class EstablishmentSettingsController extends Controller
             'billing' => ['sometimes', 'array:mode'],
             'billing.mode' => ['sometimes', Rule::in(EstablishmentSettings::BILLING_MODES)],
         ]);
+
+        // Une demande vide ne change rien : elle n'écrit pas de faux « réglages modifiés » au journal.
+        if ($data === []) {
+            throw new BusinessRuleViolation('settings_empty', 'Aucun réglage à modifier.', 422);
+        }
 
         foreach (array_keys($data) as $group) {
             $permission = self::GROUP_PERMISSIONS[(string) $group] ?? null;

@@ -82,13 +82,16 @@ final class CategoryController extends Controller
     }
 
     /**
-     * R62 : formats, poids et dimensions minimales.
+     * R62 : formats, poids, dimensions minimales et maximales. Le maximum (docs/17) empêche
+     * une « bombe de décompression » : 5 Mo compressés peuvent occuper des centaines de Mo
+     * une fois décodés. 5000 × 5000 tient dans la mémoire de PHP et couvre les photos de
+     * téléphone (12 Mpx, 4032 × 3024).
      *
      * @return list<string>
      */
     public static function imageRules(): array
     {
-        return ['required', 'file', 'image', 'mimes:jpeg,png,webp', 'max:5120', 'dimensions:min_width=200,min_height=200'];
+        return ['required', 'file', 'image', 'mimes:jpeg,png,webp', 'max:5120', 'dimensions:min_width=200,min_height=200,max_width=5000,max_height=5000'];
     }
 
     /** @return array<string, list<mixed>> */

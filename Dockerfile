@@ -58,5 +58,18 @@ CMD ["php-fpm"]
 
 # --- Serveur web (reverse proxy HTTPS + fichiers statiques) --------------------
 FROM caddy:2-alpine AS web
-COPY docker/caddy/Caddyfile /etc/caddy/Caddyfile
+COPY docker/caddy/Caddyfile docker/caddy/app.caddy /etc/caddy/
+COPY --from=runtime /var/www/html/public /var/www/html/public
+
+# --- Serveur web du prototype Edge (docs/16) ---------------------------------------
+# Caddy avec un module DNS, pour obtenir un certificat public par défi DNS sans ouvrir
+# de port (stratégie A). Fournisseur DNS choisi à la construction (D3) : Cloudflare par défaut.
+FROM caddy:2-builder-alpine AS caddy-edge-builder
+ARG CADDY_DNS_MODULE=github.com/caddy-dns/cloudflare
+RUN xcaddy build --with ${CADDY_DNS_MODULE}
+
+FROM caddy:2-alpine AS web-edge
+COPY --from=caddy-edge-builder /usr/bin/caddy /usr/bin/caddy
+COPY docker/caddy/app.caddy /etc/caddy/app.caddy
+COPY docker/caddy/edge /etc/caddy/edge
 COPY --from=runtime /var/www/html/public /var/www/html/public

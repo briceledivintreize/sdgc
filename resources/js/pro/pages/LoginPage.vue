@@ -18,8 +18,9 @@ const password = ref('');
 async function submit(): Promise<void> {
     const ok = await run(() => auth.login(identifier.value, password.value));
     if (ok === undefined && auth.user === null) return;
-    const redirect =
-        typeof route.query.redirect === 'string' && route.query.redirect.startsWith('/') ? route.query.redirect : '/';
+    // Chemin interne seulement : ni « //domaine », ni « /\domaine » (docs/17).
+    const target = typeof route.query.redirect === 'string' ? route.query.redirect : '';
+    const redirect = /^\/(?![/\\])/.test(target) ? target : '/';
     await router.replace(redirect);
 }
 </script>

@@ -69,6 +69,7 @@ Cette section est destinée à l'établissement et au support.
   | Photos (`/media/`) | cache d'abord, 60 au plus | client |
   | Tout le reste, et toute requête qui modifie des données | réseau uniquement, jamais en cache | client et pro |
 
+- **Indicateur de connexion et session** *(correction du 01/12/2026)* : le badge interroge `GET /api/v1/system/status` toutes les 30 s. Cette route, comme `system/health`, ne démarre **aucune session** et ne pose **aucun cookie** (middleware Sanctum « stateful » retiré). Sinon, une réponse partie avec l'ancienne session pendant une connexion ou une inscription écrasait le cookie de la nouvelle : l'utilisateur se retrouvait déconnecté aussitôt. Le service worker avait le même défaut : il met la coquille (`/pro/`, `/q`) en cache à son installation, juste après le premier chargement. Il la demande désormais **sans cookie** (`credentials: 'omit'`), car la coquille n'a besoin d'aucune session. Ce défaut rare et intermittent est couvert par `tests/Feature/Api/SystemStatusTest.php` et `tests/Feature/Pwa/PwaTest.php`.
 - **Manifestes** : `public/manifest-client.json` et `public/manifest-pro.json`, avec des icônes PNG de 192 et 512 px, en version « maskable » comprise (`public/icons/`). Caddy les sert avec `Cache-Control: no-cache`, comme `sw.js`.
 - **Écrans** :
   - le client voit un bandeau hors ligne puis « Connexion rétablie », « Menu enregistré à HH:MM » et le dernier état de sa commande avec son heure ;

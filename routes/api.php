@@ -28,6 +28,7 @@ use App\Modules\Inventory\Http\Controllers\StockController;
 use App\Modules\KitchenBar\Http\Controllers\StationAccessController;
 use App\Modules\Messaging\Http\Controllers\ConversationController;
 use App\Modules\Messaging\Http\Controllers\NotificationController;
+use App\Modules\Operations\Http\Controllers\CustomerErasureController;
 use App\Modules\Operations\Http\Controllers\HealthController;
 use App\Modules\Ordering\Http\Controllers\OrderActionController;
 use App\Modules\Ordering\Http\Controllers\OrderController;
@@ -38,6 +39,7 @@ use App\Modules\PricingTaxes\Http\Controllers\TaxRuleController;
 use App\Modules\QrAccess\Http\Controllers\PublicQrController;
 use App\Modules\QrAccess\Http\Controllers\QrCodeController;
 use Illuminate\Support\Facades\Route;
+use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 
 /*
 |--------------------------------------------------------------------------
@@ -50,9 +52,13 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::prefix('v1')->name('api.v1.')->group(function (): void {
-    Route::get('system/status', SystemStatusController::class)->name('system.status');
-    // docs/14 R178 : état détaillé pour la supervision, sur jeton (404 sinon).
-    Route::get('system/health', HealthController::class)->name('system.health');
+    // Sans session ni cookie : le badge de connexion interroge l'état toutes les 30 s ; une
+    // réponse partie avec l'ancienne session écraserait celle d'une connexion en cours.
+    Route::get('system/status', SystemStatusController::class)
+        ->withoutMiddleware(EnsureFrontendRequestsAreStateful::class)->name('system.status');
+    // docs/14 R178 : état détaillé pour la supervision, sur jeton (404 sinon). Sans session.
+    Route::get('system/health', HealthController::class)
+        ->withoutMiddleware(EnsureFrontendRequestsAreStateful::class)->name('system.health');
 
     // --- Authentification du personnel (session Sanctum) -----------------------
     Route::prefix('auth')->name('auth.')->group(function (): void {
@@ -200,6 +206,8 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
                 Route::post('orders/{order}/hold', [OrderActionController::class, 'hold'])->name('orders.hold');
                 Route::post('orders/{order}/resume', [OrderActionController::class, 'resume'])->name('orders.resume');
                 Route::post('orders/{order}/cancel', [OrderActionController::class, 'cancel'])->name('orders.cancel');
+                // Décision D7 : effacement sur demande des données d'un client (docs/15 R197).
+                Route::post('orders/{order}/erase-customer-data', CustomerErasureController::class)->name('orders.erase-customer-data');
                 Route::put('orders/{order}/priority', [OrderActionController::class, 'priority'])->name('orders.priority');
 
                 // --- Postes de préparation, KDS (Phase 5) ---

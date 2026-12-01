@@ -179,6 +179,8 @@ Puis, à planifier : réservations, impression des tickets, notifications push (
 ## Phase 10 — Edge et synchronisation complète (V2)
 
 1. **Prototype réseau d'abord** (§12.3) : DNS local, certificat valide pour un nom local, comportement des téléphones sur le Wi-Fi du lieu, portail captif.
+   - [x] Kit d'essai (01/12/2026, règles R191 à R196 dans [16-edge-prototype-reseau.md](16-edge-prototype-reseau.md)) : pile `compose.edge.yaml` (même image, `APP_NODE_ROLE=edge`), trois stratégies d'accès HTTPS validées par Caddy en CI, page `/diagnostic-reseau`, protocole et critères go/no-go.
+   - [ ] Essai sur place avec le matériel (mini-PC, routeur à DNS local, téléphones), résultats et décision consignés dans docs/16 §5.
 2. Ensuite seulement :
    - image en `APP_NODE_ROLE=edge` et enregistrement du nœud ;
    - synchronisation bidirectionnelle des `sync_events` avec accusés de réception ;
@@ -190,6 +192,17 @@ Puis, à planifier : réservations, impression des tickets, notifications push (
 ## Phase 11 — Préproduction et lancement
 
 Tests de charge, audit de sécurité, sauvegardes et restauration testées, supervision et alertes, documentation complète (§23.4 : 14 documents), formation, pilote élargi.
+
+**Avancement (01/12/2026), sans le serveur réel** :
+- [x] Scénario de charge `tests/load/rush.mjs` et première mesure locale indicative ; 3 défauts de limitation corrigés ([18-tests-de-charge.md](18-tests-de-charge.md)).
+- [x] Revue de sécurité interne, avec 6 corrections ([17-revue-securite.md](17-revue-securite.md)).
+- [x] Documentation du §23.4 :
+  - installation (`README.md`), variables (04), architecture (01), modèle de données (19) ;
+  - API (OpenAPI), rôles et permissions (05) ;
+  - sauvegarde, restauration et déploiement (14) ; mode hors ligne et limites (12, 16) ;
+  - guides du gérant, du serveur, de la cuisine et du bar, et de l'administrateur (`docs/guides/`).
+- [ ] Mesure de charge et audit externe sur le serveur de staging (D3).
+- [ ] Formation du personnel du pilote, à partir des guides.
 
 ---
 
