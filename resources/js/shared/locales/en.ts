@@ -175,7 +175,7 @@ const en: typeof fr = {
             remove: 'Remove',
             name: 'Your name',
             phone: 'Your phone',
-            phoneHint: 'International format, e.g. +237 6 99 99 99 99',
+            phoneHint: 'International format, e.g. +228 90 12 34 56',
             customerNote: 'Note for the order',
             confirm: 'Confirm the order',
             sending: 'Sending…',

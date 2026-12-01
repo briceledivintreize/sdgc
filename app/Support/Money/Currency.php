@@ -30,6 +30,12 @@ final readonly class Currency
         'DZD' => 2,
         'NGN' => 2,
         'GHS' => 2,
+        // Afrique de l'Ouest (décision D2) : Cap-Vert, Gambie, Liberia, Mauritanie, Sierra Leone.
+        'CVE' => 2,
+        'GMD' => 2,
+        'LRD' => 2,
+        'MRU' => 2,
+        'SLE' => 2,
         'KES' => 2,
         'CDF' => 2,
         'TND' => 3,

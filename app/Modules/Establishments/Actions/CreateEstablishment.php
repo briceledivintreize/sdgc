@@ -45,6 +45,7 @@ final readonly class CreateEstablishment
                 'name' => $name,
                 'slug' => self::uniqueSlug($name),
                 'type' => $input['type'],
+                'country' => isset($input['country']) && is_string($input['country']) ? strtoupper($input['country']) : null,
                 'timezone' => $input['timezone'],
                 'currency' => strtoupper((string) $input['currency']),
                 'locale' => $input['locale'],

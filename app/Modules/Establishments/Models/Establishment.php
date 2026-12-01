@@ -22,6 +22,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $address
  * @property string $timezone
  * @property string $currency
+ * @property string|null $country code ISO 3166-1 alpha-2 (décision D2)
  * @property string $locale
  * @property string|null $phone
  * @property string $status
@@ -35,7 +36,7 @@ final class Establishment extends Model
     use HasUuids;
 
     protected $fillable = [
-        'organization_id', 'name', 'slug', 'type', 'address', 'timezone', 'currency',
+        'organization_id', 'name', 'slug', 'type', 'address', 'country', 'timezone', 'currency',
         'locale', 'phone', 'status', 'order_acceptance_status', 'settings',
     ];
 
@@ -61,6 +62,7 @@ final class Establishment extends Model
             'name' => $this->name,
             'type' => $this->type->value,
             'address' => $this->address,
+            'country' => $this->country,
             'timezone' => $this->timezone,
             'currency' => $this->currency,
             'locale' => $this->locale,

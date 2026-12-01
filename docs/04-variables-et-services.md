@@ -113,7 +113,10 @@ Sans Reverb (`BROADCAST_CONNECTION=log`), les écrans s'actualisent toutes les 1
 | `BACKUP_S3_ENDPOINT`, `_REGION`, `_BUCKET`, `_ROOT`, `_PATH_STYLE` | stockage compatible S3 des sauvegardes | P |
 | `BACKUP_S3_KEY` / `BACKUP_S3_SECRET` 🔒 | identifiants de ce stockage | P |
 
-Détails, procédures et contrôles : [14-preproduction.md](14-preproduction.md).
+| `DATA_RETENTION_CUSTOMER_DAYS` | `90` : anonymisation des données des clients (docs/15 R185, minimum 7) | — |
+| `DATA_RETENTION_SESSION_DAYS` | `30` : purge des sessions client (docs/15 R187, minimum 7) | — |
+
+Détails, procédures et contrôles : [14-preproduction.md](14-preproduction.md) et [15-donnees-personnelles.md](15-donnees-personnelles.md).
 
 ### Phases ultérieures (non créées avant la phase concernée)
 

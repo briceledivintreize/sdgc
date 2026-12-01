@@ -28,6 +28,10 @@ final readonly class UpdateEstablishment
             $establishment = Establishment::query()->lockForUpdate()->findOrFail($establishment->id);
             $before = $establishment->auditSnapshot();
 
+            if (isset($changes['country']) && is_string($changes['country'])) {
+                $changes['country'] = strtoupper($changes['country']);
+            }
+
             if (isset($changes['currency']) && is_string($changes['currency'])) {
                 $changes['currency'] = strtoupper($changes['currency']);
             }

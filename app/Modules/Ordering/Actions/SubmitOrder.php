@@ -287,7 +287,7 @@ final readonly class SubmitOrder
         $phone = is_string($input['customer_phone']) && trim($input['customer_phone']) !== '' ? PhoneNumber::normalize($input['customer_phone']) : null;
 
         if (is_string($input['customer_phone']) && trim($input['customer_phone']) !== '' && $phone === null) {
-            throw new BusinessRuleViolation('customer_phone_invalid', 'Le téléphone doit être au format international (ex. +237 6 99 99 99 99).', 422);
+            throw new BusinessRuleViolation('customer_phone_invalid', 'Le téléphone doit être au format international (ex. +228 90 12 34 56).', 422);
         }
 
         if ($requireName && $name === null) {

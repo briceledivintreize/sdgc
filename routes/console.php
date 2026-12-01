@@ -22,3 +22,6 @@ Schedule::call(fn () => Cache::put(HealthCheck::HEARTBEAT_KEY, now('UTC')->toIso
 Schedule::command('sgdc:health --alert')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('sgdc:backup:run')->dailyAt('02:30')->withoutOverlapping(180)->onOneServer();
 Schedule::command('sgdc:backup:verify')->weeklyOn(0, '04:00')->withoutOverlapping(180)->onOneServer();
+
+// docs/15 R188 : conservation des données personnelles (décision D7), chaque jour.
+Schedule::command('sgdc:data:retention')->dailyAt('03:30')->withoutOverlapping(60)->onOneServer();

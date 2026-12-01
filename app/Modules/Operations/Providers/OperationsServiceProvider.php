@@ -13,6 +13,7 @@ use App\Modules\Operations\Console\BackupRunCommand;
 use App\Modules\Operations\Console\BackupVerifyCommand;
 use App\Modules\Operations\Console\HealthCommand;
 use App\Modules\Operations\Console\PreflightCommand;
+use App\Modules\Operations\Console\RetentionCommand;
 use Illuminate\Support\ServiceProvider;
 
 /** Exploitation : sauvegardes, supervision, contrôle de configuration (docs/14). */
@@ -34,6 +35,7 @@ final class OperationsServiceProvider extends ServiceProvider
                 BackupListCommand::class,
                 HealthCommand::class,
                 PreflightCommand::class,
+                RetentionCommand::class,
             ]);
         }
     }

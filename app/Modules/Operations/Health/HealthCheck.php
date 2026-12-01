@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Operations\Health;
 
 use App\Modules\Operations\Models\BackupRun;
+use App\Modules\Operations\Models\RetentionRun;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -32,6 +33,7 @@ final readonly class HealthCheck
             'scheduler' => $this->guard(fn (): array => $this->scheduler()),
             'backup' => $this->guard(fn (): array => $this->backup()),
             'backup_verification' => $this->guard(fn (): array => $this->verification()),
+            'data_retention' => $this->guard(fn (): array => $this->retention()),
         ];
 
         $failed = array_filter($checks, fn (array $c): bool => $c['status'] === 'failed');
@@ -169,6 +171,21 @@ final readonly class HealthCheck
             : self::ok("{$last->backup_id} restaurée avec succès");
     }
 
+    /** @return array{status: 'ok'|'failed', detail: string} docs/15 R189 */
+    private function retention(): array
+    {
+        $hours = self::thresholds()['retention_hours'];
+        $last = RetentionRun::lastSucceeded();
+
+        if ($last === null) {
+            return self::failed('conservation des données jamais exécutée');
+        }
+
+        return $last->started_at->lt(now()->subHours($hours))
+            ? self::failed("conservation des données non exécutée depuis plus de {$hours} h")
+            : self::ok('exécutée le '.$last->started_at->utc()->format('Y-m-d H:i').' UTC');
+    }
+
     /**
      * @param  callable(): array{status: 'ok'|'failed'|'skipped', detail: string}  $check
      * @return array{status: 'ok'|'failed'|'skipped', detail: string}
@@ -185,10 +202,10 @@ final readonly class HealthCheck
         }
     }
 
-    /** @return array{queue_wait_minutes: int, failed_jobs_hours: int, disk_free_percent: int, scheduler_minutes: int, backup_hours: int, verify_days: int} */
+    /** @return array{queue_wait_minutes: int, failed_jobs_hours: int, disk_free_percent: int, scheduler_minutes: int, backup_hours: int, verify_days: int, retention_hours: int} */
     private static function thresholds(): array
     {
-        /** @var array{queue_wait_minutes: int, failed_jobs_hours: int, disk_free_percent: int, scheduler_minutes: int, backup_hours: int, verify_days: int} */
+        /** @var array{queue_wait_minutes: int, failed_jobs_hours: int, disk_free_percent: int, scheduler_minutes: int, backup_hours: int, verify_days: int, retention_hours: int} */
         return config('operations.health.thresholds');
     }
 

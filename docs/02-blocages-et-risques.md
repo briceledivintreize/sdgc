@@ -45,7 +45,20 @@ Le cahier rappelle que les règles légales et fiscales doivent être validées 
 - la valeur par défaut annoncée s'applique : **prix TTC**, réglable par établissement (`pricing.prices_include_tax`) ;
 - aucun taux n'est préchargé : chaque établissement saisit les siens.
 
-**Restent à confirmer avant le pilote** : le pays, la devise, les taux et les frais de service éventuels.
+**Décision du 30/11/2026** :
+- pays pilote : **Togo**, devise **XOF** (franc CFA UEMOA, sans décimale), fuseau `Africa/Lome`, téléphones `+228` ;
+- prix affichés **TTC** (défaut conservé) ;
+- **aucun frais de service** ;
+- la plateforme doit accepter **tous les pays d'Afrique de l'Ouest** : Bénin, Burkina Faso, Cap-Vert, Côte d'Ivoire, Gambie, Ghana, Guinée, Guinée-Bissau, Liberia, Mali, Mauritanie, Niger, Nigeria, Sénégal, Sierra Leone, Togo.
+
+**Mise en œuvre (01/12/2026)** :
+- 5 devises ajoutées : CVE, GMD, LRD, MRU et SLE, à 2 décimales ISO 4217 (XOF, GNF, NGN et GHS existaient) ;
+- champ **pays** facultatif sur l'établissement (`establishments.country`, liste fermée `App\Support\Geo\Country`). Le choisir préremplit devise et fuseau horaire, qui restent modifiables ;
+- exemples de téléphone au format togolais (`+228 90 12 34 56`).
+
+Tests : `tests/Feature/Establishments/CountryTest.php`, `resources/js/shared/countries.spec.ts`, `tests/e2e/decisions-pays.spec.ts`.
+
+Les **taux de taxes** restent saisis par chaque établissement : la TVA togolaise (18 % au taux normal, à notre connaissance) est à **confirmer par le comptable** de l'établissement pilote avant sa saisie.
 
 ### D3 — Hébergement Git, domaine et VPS (avant la fin de la Phase 0)
 
@@ -86,6 +99,13 @@ Questions :
 - traitement d'une **demande d'effacement** d'un client.
 
 **Défaut proposé** : anonymiser les données personnelles des clients 90 jours après la fin de la commande, conserver les pièces financières anonymisées 10 ans, et purger les sessions client expirées après 30 jours. Rien n'est appliqué sans confirmation, car une suppression est irréversible (§0.1). Le mécanisme sera une tâche planifiée et testée.
+
+**Décision du 30/11/2026** : le défaut proposé est **retenu**.
+- Données personnelles des clients (nom, téléphone, remarques, messages du chat) : **anonymisées 90 jours** après la fin de la commande.
+- Pièces financières (commandes, additions, paiements, caisse) : **conservées 10 ans**, sans donnée personnelle.
+- Sessions client expirées : **purgées après 30 jours**.
+
+**Mise en œuvre (01/12/2026)** : règles R185 à R190 dans [15-donnees-personnelles.md](15-donnees-personnelles.md). Tâche quotidienne `sgdc:data:retention`, journalisée, avec simulation (`--dry-run`) ; testée par `tests/Feature/Operations/DataRetentionTest.php`. Les durées restent à confirmer au regard du droit togolais de la protection des données avant le pilote.
 
 ## 3. Écarts et imprécisions relevés dans le cahier
 

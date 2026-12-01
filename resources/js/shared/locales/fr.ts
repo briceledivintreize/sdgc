@@ -176,7 +176,7 @@ export default {
             remove: 'Retirer',
             name: 'Votre nom',
             phone: 'Votre téléphone',
-            phoneHint: 'Format international, ex. +237 6 99 99 99 99',
+            phoneHint: 'Format international, ex. +228 90 12 34 56',
             customerNote: 'Remarque pour la commande',
             confirm: 'Confirmer la commande',
             sending: 'Envoi en cours…',

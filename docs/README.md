@@ -26,6 +26,7 @@ Document de référence : [`../cahier_conception_plateforme_commande_qr_gestion_
 | [12-pwa-reseau.md](12-pwa-reseau.md) | Phase 8 : PWA installables, cache, mode dégradé, aucune fausse confirmation, limites hors ligne, critères MVP du §21.4, règles R146 à R156 |
 | [13-chat-stocks-analytics.md](13-chat-stocks-analytics.md) | Phase 9 : chat lié aux commandes, stocks et alertes de seuil, rapports de performance, exports CSV protégés, règles R157 à R171, limites connues |
 | [14-preproduction.md](14-preproduction.md) | Socle de préproduction : sauvegardes chiffrées et restauration testée, supervision et alertes, en-têtes de sécurité, contrôle de configuration, procédures de restauration et de déploiement, revue du §17, règles R172 à R184 |
+| [15-donnees-personnelles.md](15-donnees-personnelles.md) | Décision D7 : inventaire des données personnelles des clients, anonymisation après 90 jours, purge des sessions, journal et simulation, règles R185 à R190 |
 | [api/openapi.json](api/openapi.json) | Contrat de l'API v1 (OpenAPI, généré par Scramble) |
 
 ## État au 30/11/2026
@@ -40,6 +41,7 @@ Document de référence : [`../cahier_conception_plateforme_commande_qr_gestion_
 - **Phase 7 terminée** (finance) : 608 tests Pest, 34 tests Vitest, 30 tests E2E ; Larastan niveau 8 sans erreur. CI au vert sur le commit `8f128a8`.
 - **Phase 8 terminée** (PWA et robustesse réseau) : 612 tests Pest, 36 tests Vitest, 34 tests E2E ; Larastan niveau 8 sans erreur. Les 11 critères du §21.4 sont vérifiés (docs/12 §6). CI au vert sur le commit `688e956`.
 - **Phase 9 terminée** (chat, stocks et analytics, V1.1) : 654 tests Pest, 38 tests Vitest, 36 tests E2E ; Larastan niveau 8 sans erreur. Règles R157 à R171 (docs/13). CI au vert sur le commit `04584f2`.
-- **Socle de préproduction réalisé** : sauvegardes chiffrées avec restauration de contrôle, supervision, CSP et en-têtes, contrôle de démarrage, audit des dépendances (docs/14). 696 tests Pest, 38 tests Vitest, 37 tests E2E ; Larastan niveau 8 sans erreur.
-- **Avant le pilote** : VPS et domaine (D3), stockage S3 réel, déploiement de staging avec restauration sur ce serveur ; pays, devise et taxes (D2) ; politique de conservation des données (D7).
+- **Socle de préproduction réalisé** : sauvegardes chiffrées avec restauration de contrôle, supervision, CSP et en-têtes, contrôle de démarrage, audit des dépendances (docs/14). 696 tests Pest, 38 tests Vitest, 37 tests E2E ; Larastan niveau 8 sans erreur. CI au vert sur le commit `c6738f5`, image Docker comprise.
+- **Décisions D2 et D7 appliquées** (01/12/2026) : pilote au Togo (XOF), 16 pays d'Afrique de l'Ouest pris en charge, prix TTC sans frais de service ; anonymisation des données des clients après 90 jours (docs/15). 710 tests Pest, 41 tests Vitest, 38 tests E2E ; Larastan niveau 8 sans erreur.
+- **Avant le pilote** : VPS et domaine (D3), stockage S3 réel, déploiement de staging avec restauration sur ce serveur ; taux de TVA confirmé par le comptable ; durées de conservation confirmées au regard du droit togolais.
 - Facultatif : sortir le projet du dossier `Downloads` (B5).

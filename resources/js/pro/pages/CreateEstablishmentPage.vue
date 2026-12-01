@@ -15,6 +15,7 @@ const { busy, message, run, errorFor } = useSubmit();
 const form = ref<EstablishmentForm>({
     name: '',
     type: 'restaurant',
+    country: '',
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Douala',
     currency: 'XAF',
     locale: 'fr',
@@ -24,7 +25,7 @@ const form = ref<EstablishmentForm>({
 const organizationName = ref('');
 
 async function submit(): Promise<void> {
-    const { address, phone, ...rest } = form.value;
+    const { address, phone, country, ...rest } = form.value;
     const result = await run(() =>
         apiFetch<{ data: Establishment }>('/establishments', {
             method: 'POST',
@@ -32,6 +33,7 @@ async function submit(): Promise<void> {
                 ...rest,
                 address: address || null,
                 phone: phone || null,
+                country: country || null,
                 organization_name: organizationName.value || null,
             },
         }),

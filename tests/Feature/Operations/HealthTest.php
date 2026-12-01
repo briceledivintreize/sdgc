@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Operations\Health\HealthCheck;
 use App\Modules\Operations\Models\BackupRun;
+use App\Modules\Operations\Models\RetentionRun;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -30,6 +31,7 @@ function healthy(): void
     foreach (['backup', 'verify'] as $kind) {
         BackupRun::query()->create(['kind' => $kind, 'status' => 'succeeded', 'backup_id' => 'sgdc-20261130-023000', 'started_at' => now()->subHours(2)]);
     }
+    RetentionRun::query()->create(['status' => 'succeeded', 'dry_run' => false, 'started_at' => now()->subHours(3), 'counts' => []]);
 }
 
 it('est invisible sans le bon jeton (R178)', function (?string $configured, ?string $sent): void {
@@ -53,7 +55,8 @@ it('signale chaque composant en défaut, sans secret ni donnée métier (R178)',
         ->assertJsonPath('checks.realtime.status', 'skipped')
         ->assertJsonPath('checks.scheduler.status', 'failed')
         ->assertJsonPath('checks.backup.status', 'failed')
-        ->assertJsonPath('checks.backup_verification.status', 'failed');
+        ->assertJsonPath('checks.backup_verification.status', 'failed')
+        ->assertJsonPath('checks.data_retention.status', 'failed');
 
     $body = (string) $response->getContent();
     foreach (array_filter([config('database.connections.pgsql.password'), config('database.connections.pgsql.username'), config('app.key')]) as $secret) {

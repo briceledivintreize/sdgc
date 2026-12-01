@@ -139,6 +139,6 @@ final class AuthController extends Controller
 
     public static function identifierMessage(): string
     {
-        return 'Saisissez un e-mail valide ou un téléphone au format international (ex. +237 6 99 99 99 99).';
+        return 'Saisissez un e-mail valide ou un téléphone au format international (ex. +228 90 12 34 56).';
     }
 }

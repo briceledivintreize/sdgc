@@ -8,7 +8,9 @@ use App\Modules\FloorManagement\Contracts\TableDirectory;
 use App\Modules\FloorManagement\Contracts\TableSessions;
 use App\Modules\FloorManagement\Events\TableSessionClosed;
 use App\Modules\FloorManagement\Events\TableSessionOpened;
+use App\Modules\FloorManagement\Privacy\AnonymizeServiceRequestNotes;
 use App\Modules\FloorManagement\Services\EloquentTableDirectory;
+use App\Support\Privacy\RetentionTask;
 use App\Support\Realtime\Channels;
 use App\Support\Realtime\Realtime;
 use App\Support\Realtime\RealtimeEvent;
@@ -22,6 +24,9 @@ final class FloorManagementServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        // docs/15 R188 : ce module efface lui-même ses données personnelles échues.
+        $this->app->tag([AnonymizeServiceRequestNotes::class], RetentionTask::TAG);
+
         $this->app->bind(TableDirectory::class, EloquentTableDirectory::class);
         $this->app->bind(TableSessions::class, EloquentTableDirectory::class);
     }

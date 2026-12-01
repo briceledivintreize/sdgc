@@ -22,6 +22,7 @@ function startEdit(): void {
     form.value = {
         name: e.name,
         type: e.type,
+        country: e.country ?? '',
         timezone: e.timezone,
         currency: e.currency,
         locale: e.locale,
@@ -48,11 +49,11 @@ async function setAcceptance(status: 'open' | 'paused'): Promise<void> {
 
 async function save(): Promise<void> {
     if (!form.value || !establishment.value) return;
-    const { address, phone, ...rest } = form.value;
+    const { address, phone, country, ...rest } = form.value;
     const result = await run(() =>
         apiFetch<{ data: Establishment }>(`/establishments/${establishment.value!.id}`, {
             method: 'PATCH',
-            body: { ...rest, address: address || null, phone: phone || null },
+            body: { ...rest, address: address || null, phone: phone || null, country: country || null },
         }),
     );
     if (result) {

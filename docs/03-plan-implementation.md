@@ -159,7 +159,9 @@ Vérifier les 11 critères du §21.4 : **fait**, voir [12-pwa-reseau.md](12-pwa-
 - [x] HTTPS (Caddy), en-têtes de sécurité et CSP, contrôle de configuration bloquant au démarrage.
 - [x] Audit de base : dépendances en CI, revue du §17 avec ses écarts.
 
-**Reste avant le pilote** : VPS et domaine (D3), stockage S3 réel, premier déploiement de staging et restauration sur ce serveur, pays, devise et taxes (D2), politique de conservation des données (D7, [14-preproduction.md](14-preproduction.md) §5).
+**Décisions D2 et D7 appliquées** (01/12/2026) : pays d'Afrique de l'Ouest, devises et pays de l'établissement ; conservation et anonymisation des données ([15-donnees-personnelles.md](15-donnees-personnelles.md)).
+
+**Reste avant le pilote** : VPS et domaine (D3), stockage S3 réel, premier déploiement de staging et restauration sur ce serveur ; taux de TVA du Togo confirmé par le comptable ; durées de conservation confirmées au regard du droit togolais.
 
 ## Phase 9 — Chat, stocks et analytics (V1.1)
 

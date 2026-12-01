@@ -46,7 +46,15 @@ return [
             'scheduler_minutes' => 5,
             'backup_hours' => 26,
             'verify_days' => 8,
+            'retention_hours' => 26,
         ],
+    ],
+
+    // docs/15 (décision D7) : conservation des données personnelles des clients, en jours.
+    // Plancher de 7 jours appliqué par App\Support\Privacy\RetentionPolicy.
+    'retention' => [
+        'customer_data_days' => (int) env('DATA_RETENTION_CUSTOMER_DAYS', 90),
+        'customer_sessions_days' => (int) env('DATA_RETENTION_SESSION_DAYS', 30),
     ],
 
     // R180 : seuil de journalisation des requêtes lentes, en millisecondes.

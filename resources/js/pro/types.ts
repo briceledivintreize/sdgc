@@ -15,6 +15,8 @@ export type EstablishmentType =
 export interface EstablishmentForm {
     name: string;
     type: EstablishmentType;
+    /** Code ISO 3166-1 alpha-2 ; vide : autre pays (décision D2). */
+    country: string;
     timezone: string;
     currency: string;
     locale: string;
@@ -38,6 +40,7 @@ export interface Establishment {
     slug: string;
     type: EstablishmentType;
     address: string | null;
+    country: string | null;
     timezone: string;
     currency: string;
     locale: string;

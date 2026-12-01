@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Messaging\Providers;
 
 use App\Modules\Messaging\Contracts\Notifier;
+use App\Modules\Messaging\Privacy\PurgeChatMessages;
 use App\Modules\Messaging\Services\DatabaseNotifier;
+use App\Support\Privacy\RetentionTask;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -15,6 +17,9 @@ final class MessagingServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        // docs/15 R188 : ce module efface lui-même ses données personnelles échues.
+        $this->app->tag([PurgeChatMessages::class], RetentionTask::TAG);
+
         $this->app->bind(Notifier::class, DatabaseNotifier::class);
     }
 

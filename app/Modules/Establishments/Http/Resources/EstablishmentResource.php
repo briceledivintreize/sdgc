@@ -32,6 +32,7 @@ final class EstablishmentResource extends JsonResource
             'slug' => $this->slug,
             'type' => $this->type->value,
             'address' => $this->address,
+            'country' => $this->country,
             'timezone' => $this->timezone,
             'currency' => $this->currency,
             'locale' => $this->locale,

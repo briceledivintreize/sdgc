@@ -25604,6 +25604,12 @@
                             "null"
                         ]
                     },
+                    "country": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "timezone": {
                         "type": "string"
                     },
@@ -25646,6 +25652,7 @@
                     "slug",
                     "type",
                     "address",
+                    "country",
                     "timezone",
                     "currency",
                     "locale",
@@ -25708,6 +25715,15 @@
                     },
                     "type": {
                         "$ref": "#/components/schemas/EstablishmentType"
+                    },
+                    "country": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "D2 : pays de r\u00e9f\u00e9rence, parmi la liste ferm\u00e9e (Afrique de l'Ouest). Facultatif.",
+                        "minLength": 2,
+                        "maxLength": 2
                     },
                     "timezone": {
                         "type": "string"
@@ -25798,6 +25814,15 @@
                     },
                     "type": {
                         "$ref": "#/components/schemas/EstablishmentType"
+                    },
+                    "country": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "D2 : pays de r\u00e9f\u00e9rence, parmi la liste ferm\u00e9e (Afrique de l'Ouest). Facultatif.",
+                        "minLength": 2,
+                        "maxLength": 2
                     },
                     "timezone": {
                         "type": "string"
